@@ -9,7 +9,7 @@ Both are checked out in `.clones/`, which git ignores. File references below poi
 
 ## Short answer
 
-**Go.** Nothing in the code blocks the full filter. The best design leaves Tailscale's Go core untouched. We put our own splitter and forwarder in front of it, inside the Android glue layer that we fork anyway. What the code can't tell us, and the prototype has to measure: battery and speed, and whether cutting connections stops an already-playing video quickly enough.
+**Go.** Nothing in the code blocks the full filter. The best design leaves Tailscale's Go core untouched. We put our own splitter and forwarder in front of it, inside the Android glue layer that we fork anyway. What the code can't tell us, and the prototype has to measure: battery and speed.
 
 ## The design the code points to
 
@@ -67,7 +67,7 @@ Making it forward our traffic would mean patching these core functions. Instead:
 
 **Cutting: yes, at once.** The forwarder owns every non-tailnet connection. A flow list tags each one with its app, site and distraction. When a session ends, we reset the matching TCP flows (the app gets a reset and we close the internet side), drop the matching UDP flows and refuse new ones.
 
-**Risk:** cutting the network doesn't stop video that's already buffered. YouTube buffers tens of seconds, sometimes minutes. For the YouTube app, the soft-lock cover screen handles this. A YouTube tab in a browser may keep playing until its buffer runs out. The prototype has to measure how long that takes. This is the "Done when" item most likely to miss.
+Video that's already buffered keeps playing until the buffer runs out, which can take up to a few minutes. That's fine, since Kemanda is best effort (see `AGENTS.md`). For the YouTube app, the soft-lock cover screen also steps in.
 
 ## 5. Does Tailscale sign-in work with the filter on?
 
@@ -133,7 +133,7 @@ The code only sets expectations. The real numbers come from the prototype.
 
 ## Other risks
 
-- **Tailnet traffic isn't filtered.** A proxy on one of the user's own machines would get around the filter. Exit nodes and public subnet routes are covered (section 6).
+- **Tailnet traffic isn't filtered.** A proxy on one of the user's own machines would get around the filter. Exit nodes and public subnet routes are covered (section 6). Decided: leave tailnet traffic unfiltered. It's a small gap and not worth the cost.
 - **VPN rebuilds.** Tailscale rebuilds the VPN whenever its routes or DNS change. With all traffic inside the VPN, every app may see a short hiccup, not only tailnet apps. To measure.
 - **Address change at sign-in.** When Tailscale signs in or out, the VPN's address switches between a private fallback and the Tailscale IP, which resets apps' open connections once.
 
@@ -155,4 +155,4 @@ The lighter fallback is a subset of this design. VPN routes cover only the tailn
 
 ## Recommendation
 
-**Go:** build the prototype on this design. Watch two things on the phone: battery and speed against the official app, and how fast a playing video stops once its connections are cut.
+**Go:** build the prototype on this design. Approved by the owner on 2026-12-25. The main thing to watch on the phone is battery and speed against the official app.

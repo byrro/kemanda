@@ -29,12 +29,14 @@ Design: the full filter, where all traffic goes through the VPN. A lighter mode 
 
 A throwaway prototype app on the owner's phone: Tailscale's Go core, a VPN that carries all traffic, and a hardcoded rule that blocks youtube.com unless a "session" toggle is on.
 
+During the tests, the official Tailscale app stays off. The prototype is the phone's only VPN and tailnet client, as in the finished app, and it joins the tailnet as a new machine. The official app runs on its own only for the battery and speed baseline.
+
 References: Tailscale's Android app ([tailscale/tailscale-android](https://github.com/tailscale/tailscale-android)) and Go core ([tailscale/tailscale](https://github.com/tailscale/tailscale)). RethinkDNS is an open-source Android firewall built on a VPN, useful for the forwarding part. Check its license before copying anything.
 
 ## Done when
 
 - Tailnet machines are reachable by name (for example over SSH) with the filter on.
 - youtube.com is blocked in Chrome and Firefox outside a session and works inside one.
-- A playing YouTube video stops within a few seconds of the session ending.
+- youtube.com connections are cut when the session ends. Buffered video may play on for a few minutes, and that's fine.
 - Day-to-day browsing speed and battery are close to the official Tailscale app's.
 - We have a rough estimate of the upkeep for each upstream update.
