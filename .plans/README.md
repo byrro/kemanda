@@ -34,6 +34,7 @@ Other tasks, such as doing the dishes, cleaning a room, working out, or cycling 
 - Making a rule stricter takes effect right away. Making it looser waits out a cooldown you choose, for example 72 hours. That includes removing the app and changing the AI provider, model or address, so you can't point it at something that always says "pass".
 - You can't change the phone's date or time to reset your daily budgets.
 - Essentials are never blocked: calls, messages, banking, maps, and anything else on your always-allowed list.
+- There are no emergency unlocks. Since essentials are never blocked, nothing blocked is urgent, and an emergency button would be the first thing you'd press in a weak moment.
 
 ### Two lock strengths
 
@@ -86,21 +87,13 @@ Known weak spots:
 
 ## Open source
 
-- Permissive license: BSD-3, MIT or Apache 2.0.
+- License: Apache 2.0, in [LICENSE](../LICENSE). It's as permissive as MIT, adds an explicit patent grant that protects users and contributors, and is what Android itself uses.
 - Some similar projects (QuestPhone, Curbox) use the GPL. Their code can't be copied in, since that would force the GPL on Kemanda, but they're useful references.
 
 ## Open questions
-
-### License
-
-Which permissive license? I recommend Apache 2.0: it's as permissive as MIT, adds an explicit patent grant that protects users and contributors, and is what Android itself uses.
 
 ### How sites get blocked
 
 Blocking sites needs one of two approaches. A VPN that runs on the phone blocks them everywhere, but Android runs only one VPN at a time, so it pushes out work VPNs, Tailscale and similar. Reading the browser's address bar works without a VPN but only in browsers the app supports, so the hard lock would block all other browsers.
 
 I recommend the address-bar approach, starting with Chrome only and adding other browsers later. Is limiting hard-lock users to Chrome at first acceptable?
-
-### Emergency unlocks
-
-Other blockers offer a few emergency unlocks without earning time. I recommend none: essentials are never blocked, so nothing blocked is urgent, and an emergency button is the first thing you'd press in a weak moment. Do you agree?
