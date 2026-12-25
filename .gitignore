@@ -1,2 +1,4 @@
 # Third-party source checked out for research, not part of Kemanda
 /.clones/
+# Prototype build outputs (builds run in ~/.cache/kemanda, outside Dropbox)
+/prototypes/tailscale-filter/out/

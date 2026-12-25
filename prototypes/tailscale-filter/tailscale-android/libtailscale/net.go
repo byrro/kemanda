@@ -80,11 +80,16 @@ func (b *backend) updateTUN(rcfg *router.Config, dcfg *dns.OSConfig) error {
 	b.logger.Logf("updateTUN: changed")
 	defer b.logger.Logf("updateTUN: finished")
 
+	// Kemanda: remember Tailscale's own config so unchanged configs are
+	// skipped, even when we substitute the filter-only fallback below.
+	inRcfg, inDcfg := rcfg, dcfg
 	if len(rcfg.LocalAddrs) == 0 {
-		b.logger.Logf("updateTUN: closing old TUNs")
-		b.CloseTUNs()
-		b.logger.Logf("updateTUN: closed old TUNs")
-		return nil
+		// Tailscale is off or logged out: keep the VPN up for the filter,
+		// using the network's own DNS servers.
+		b.logger.Logf("updateTUN: Tailscale down; filter-only VPN")
+		rcfg = fallbackRouterConfig()
+		base, _ := b.getDNSBaseConfig()
+		dcfg = &dns.OSConfig{Nameservers: base.Nameservers}
 	}
 
 	builder := vpnService.service.NewBuilder()
@@ -119,9 +124,13 @@ func (b *backend) updateTUN(rcfg *router.Config, dcfg *dns.OSConfig) error {
 		useExclude = true
 	}
 
+	// Kemanda: route all traffic into the VPN. The filter hands tailnet
+	// packets to Tailscale and handles the rest.
+	routes := allTraffic
+
 	if useExclude {
 		// For API 33+, use ExcludeRoute for LocalRoutes and AddRoute for Routes.
-		for _, route := range rcfg.Routes {
+		for _, route := range routes {
 			// Normalize route address; Builder.addRoute does not accept non-zero masked bits.
 			route = route.Masked()
 			if err := builder.AddRoute(route.Addr().String(), int32(route.Bits())); err != nil {
@@ -140,10 +149,10 @@ func (b *backend) updateTUN(rcfg *router.Config, dcfg *dns.OSConfig) error {
 			}
 		}
 
-		b.logger.Logf("updateTUN: added %d routes (exclude-mode), localRoutes=%d", len(rcfg.Routes), len(rcfg.LocalRoutes))
+		b.logger.Logf("updateTUN: added %d routes (exclude-mode), localRoutes=%d", len(routes), len(rcfg.LocalRoutes))
 	} else {
 		// Older APIs: compute allowed-minus-disallowed prefixes and AddRoute them.
-		prefixesV4, prefixesV6, err := rangescalc.Calculate(rcfg.Routes, rcfg.LocalRoutes)
+		prefixesV4, prefixesV6, err := rangescalc.Calculate(routes, rcfg.LocalRoutes)
 		if err != nil {
 			b.logger.Logf("updateTUN: route calculation error: %v", err)
 			return err
@@ -167,10 +176,10 @@ func (b *backend) updateTUN(rcfg *router.Config, dcfg *dns.OSConfig) error {
 			len(prefixesV4),
 			len(prefixesV6),
 			len(prefixesV4)+len(prefixesV6),
-			len(rcfg.Routes),
+			len(routes),
 			len(rcfg.LocalRoutes),
 		)
-		b.logger.Logf("updateTUN: input routes: %v", rcfg.Routes)
+		b.logger.Logf("updateTUN: input routes: %v", routes)
 		b.logger.Logf("updateTUN: input local routes: %v", rcfg.LocalRoutes)
 		b.logger.Logf("updateTUN: effective routes v4: %v", prefixesV4)
 		b.logger.Logf("updateTUN: effective routes v6: %v", prefixesV6)
@@ -220,11 +229,13 @@ func (b *backend) updateTUN(rcfg *router.Config, dcfg *dns.OSConfig) error {
 	}
 	b.logger.Logf("updateTUN: created TUN device")
 
-	b.devices.add(tunDev)
+	// Kemanda: the filter sits between the descriptor and Tailscale.
+	b.filter.SetRoutes(rcfg.Routes, rcfg.LocalRoutes)
+	b.devices.add(b.filter.Wrap(tunDev))
 	b.logger.Logf("updateTUN: added TUN device")
 
-	b.lastCfg = rcfg
-	b.lastDNSCfg = dcfg
+	b.lastCfg = inRcfg
+	b.lastDNSCfg = inDcfg
 	return nil
 }
 

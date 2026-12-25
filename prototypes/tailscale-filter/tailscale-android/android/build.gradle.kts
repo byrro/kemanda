@@ -20,6 +20,8 @@ android {
   compileSdk = providers.gradleProperty("androidCompileSdk").get().toInt()
 
   defaultConfig {
+    // Kemanda: own app ID so the prototype installs next to the official app.
+    applicationId = "dev.kemanda.tsfilter"
     minSdk = 26
     targetSdk = providers.gradleProperty("androidApiLevel").get().toInt()
 

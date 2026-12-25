@@ -17,6 +17,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/tailscale/tailscale-android/kemanda/filter"
 	"tailscale.com/drive/driveimpl"
 	_ "tailscale.com/feature/condregister"
 	"tailscale.com/feature/taildrop"
@@ -102,6 +103,7 @@ type backend struct {
 	lastDNSCfg *dns.OSConfig
 	netMon     *netmon.Monitor
 	vpnFacade  *VPNFacade
+	filter     *filter.Engine // Kemanda
 
 	logIDPublic logid.PublicID
 	logger      *logtail.Logger
@@ -290,6 +292,12 @@ func (a *App) runBackend(ctx context.Context, hardwareAttestation bool) error {
 				if err := b.updateTUN(cfg.rcfg, cfg.dcfg); err != nil {
 					a.closeVpnService(err, b)
 				}
+			} else if b.lastCfg == nil {
+				// Kemanda: Tailscale isn't up yet. Start the VPN with only the
+				// filter; Tailscale's config replaces it once it connects.
+				if err := b.updateTUN(&router.Config{}, nil); err != nil {
+					a.closeVpnService(err, b)
+				}
 			}
 		case s := <-onDisconnect:
 			if vpnService.service != nil && vpnService.service.ID() == s.ID() {
@@ -410,7 +418,15 @@ func (a *App) newBackend(dataDir string, appCtx AppContext, store *stateStore,
 	sys.Set(ns)
 	ns.ProcessLocalIPs = false // let Android kernel handle it; VpnBuilder sets this up
 	ns.ProcessSubnets = true   // for Android-being-an-exit-node support
+	// Kemanda: the filter dials through netstack when an exit node is on;
+	// this lets the replies reach netstack instead of the Android kernel.
+	ns.CheckLocalTransportEndpoints = true
 	sys.NetstackRouter.Set(true)
+	kf, err := newKemandaFilter(logf, b.netMon, sys.DNSManager.Get(), ns, appCtx)
+	if err != nil {
+		return nil, fmt.Errorf("kemanda filter: %w", err)
+	}
+	b.filter = kf
 	if w, ok := sys.Tun.GetOK(); ok {
 		w.Start()
 	}

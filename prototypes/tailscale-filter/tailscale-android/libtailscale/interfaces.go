@@ -82,6 +82,11 @@ type AppContext interface {
 	// GetUserCACertsPEM returns PEM-encoded user-installed CA certificates
 	// from the Android KeyStore, or empty bytes if none are installed.
 	GetUserCACertsPEM() ([]byte, error)
+
+	// GetConnectionOwner returns the package name of the app that owns a
+	// connection through the VPN, or "" if unknown. proto is 6 (TCP) or
+	// 17 (UDP). Kemanda's filter uses it to label connections.
+	GetConnectionOwner(proto int32, srcIP string, srcPort int32, dstIP string, dstPort int32) string
 }
 
 // IPNService corresponds to our IPNService in Java.

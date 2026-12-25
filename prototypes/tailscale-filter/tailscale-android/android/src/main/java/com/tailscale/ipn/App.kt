@@ -517,10 +517,8 @@ class App : UninitializedApp(), libtailscale.AppContext, ViewModelStoreOwner {
 
     val iface = NetworkChangeCallback.cachedDefaultInterfaceName
 
-    TSLog.d(
-        TAG,
-        "bindSocketToActiveNetwork: binding fd=$fd to net=$net iface=$iface",
-    )
+    // Kemanda: no per-socket debug log here. The filter opens a socket for
+    // every connection, and logging each one would cost battery.
 
     return try {
       android.os.ParcelFileDescriptor.fromFd(fd).use { pfd -> net.bindSocket(pfd.fileDescriptor) }
@@ -548,6 +546,30 @@ class App : UninitializedApp(), libtailscale.AppContext, ViewModelStoreOwner {
       sb.append("-----END CERTIFICATE-----\n")
     }
     return sb.toString().toByteArray(Charsets.UTF_8)
+  }
+
+  // Kemanda: which app owns a connection through the VPN. Only the active VPN
+  // app may ask (API 29+).
+  override fun getConnectionOwner(
+      proto: Int,
+      srcIP: String,
+      srcPort: Int,
+      dstIP: String,
+      dstPort: Int,
+  ): String {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return ""
+    return try {
+      val cm = getSystemService(ConnectivityManager::class.java)
+      val uid =
+          cm.getConnectionOwnerUid(
+              proto,
+              java.net.InetSocketAddress(java.net.InetAddress.getByName(srcIP), srcPort),
+              java.net.InetSocketAddress(java.net.InetAddress.getByName(dstIP), dstPort),
+          )
+      if (uid == android.os.Process.INVALID_UID) "" else packageManager.getNameForUid(uid) ?: "uid:$uid"
+    } catch (e: Exception) {
+      ""
+    }
   }
 }
 

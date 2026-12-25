@@ -1,0 +1,101 @@
+// Copyright (c) Kemanda contributors
+// SPDX-License-Identifier: Apache-2.0
+
+package filter
+
+import (
+	"context"
+	"io"
+	"net/netip"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"gvisor.dev/gvisor/pkg/tcpip/adapters/gonet"
+	"gvisor.dev/gvisor/pkg/tcpip/transport/udp"
+	"gvisor.dev/gvisor/pkg/waiter"
+)
+
+const udpIdle = 2 * time.Minute
+
+// handleUDP runs for each packet that doesn't belong to a known UDP flow.
+// Returning false makes the stack answer "port unreachable", which tells
+// browsers to give up on QUIC quickly and use TCP.
+func (e *Engine) handleUDP(r *udp.ForwarderRequest) bool {
+	id := r.ID()
+	src := addrPort(id.RemoteAddress, id.RemotePort)
+	dst := addrPort(id.LocalAddress, id.LocalPort)
+
+	switch dst.Port() {
+	case 853: // DNS over QUIC would hide lookups.
+		return false
+	case 443: // QUIC: no site name visible, so decide by IP.
+		if !e.session.Load() && e.ipBlocked(dst.Addr()) {
+			e.stats.blockedQUIC.Add(1)
+			return false
+		}
+	}
+
+	var wq waiter.Queue
+	ep, err := r.CreateEndpoint(&wq)
+	if err != nil {
+		return true
+	}
+	c := gonet.NewUDPConn(&wq, ep)
+	if dst.Port() == 53 {
+		go e.serveDNS(c, src, dst)
+	} else {
+		go e.relayUDP(c, src, dst)
+	}
+	return true
+}
+
+// relayUDP forwards one UDP association between the app and the internet.
+func (e *Engine) relayUDP(c *gonet.UDPConn, src, dst netip.AddrPort) {
+	ctx, cancel := context.WithTimeout(e.ctx, dialTimeout)
+	up, err := e.dial(ctx, "udp", dst)
+	cancel()
+	if err != nil {
+		c.Close()
+		e.stats.dialErrors.Add(1)
+		return
+	}
+	f := &flow{proto: "udp", src: src, dst: dst, start: time.Now(), name: e.dns.latest(dst.Addr())}
+	f.app = e.appFor(17, src, dst)
+	var once sync.Once
+	closeAll := func() { once.Do(func() { c.Close(); up.Close() }) }
+	f.kill = closeAll
+	e.flows.add(f)
+	e.stats.flowsTotal.Add(1)
+	defer e.flows.remove(f)
+
+	timer := time.AfterFunc(udpIdle, closeAll)
+	defer timer.Stop()
+	extend := func() { timer.Reset(udpIdle) }
+	done := make(chan struct{}, 2)
+	go copyPackets(up, c, &f.up, &e.stats.bytesUp, extend, done)
+	go copyPackets(c, up, &f.down, &e.stats.bytesDown, extend, done)
+	<-done
+	closeAll()
+}
+
+var udpBufPool = sync.Pool{New: func() any { b := make([]byte, 65535); return &b }}
+
+func copyPackets(dst io.Writer, src io.Reader, flowCount, total *atomic.Int64, extend func(), done chan<- struct{}) {
+	defer func() { done <- struct{}{} }()
+	bp := udpBufPool.Get().(*[]byte)
+	defer udpBufPool.Put(bp)
+	buf := *bp
+	for {
+		n, err := src.Read(buf)
+		if err != nil {
+			return
+		}
+		if _, err := dst.Write(buf[:n]); err != nil {
+			return
+		}
+		flowCount.Add(int64(n))
+		total.Add(int64(n))
+		extend()
+	}
+}
