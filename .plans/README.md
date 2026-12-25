@@ -18,6 +18,12 @@ To use one, you start a session, for example 15 minutes of YouTube. The app and 
 
 Each distraction can have a free daily allowance, for example 15 minutes of YouTube a day. Sessions use that first, then the minutes you've earned.
 
+### Known distractions start blocked
+
+Kemanda comes with a built-in list of known distractions: the popular social networks, with their apps and sites, and games. Anything on that list is blocked from the moment it's installed, outside a session, so installing TikTok in a weak moment doesn't get around your rules.
+
+Other new apps work right away, with no cooldown, so a new ride or bank app is never held up. Taking something off the list is a loosening, so it waits out the cooldown.
+
 ### Earning time with real tasks
 
 You set commitments, and the app turns them into tasks. When you finish a task and the AI confirms it, minutes go into your time bank, and you spend them on the things you enjoy.
@@ -108,8 +114,4 @@ Known weak spots:
 
 ## Open questions
 
-### New apps
-
-Installing a new distraction, say TikTok, takes 30 seconds and gets around your rules. But some new apps are needed right away, like a ride or bank app.
-
-Should a newly installed app be usable right away? I recommend this: new apps that Android files as games, video, social or news wait out the cooldown before they open. All other new apps work at once.
+None right now.
