@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Typeface
+import android.net.VpnService
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -85,6 +86,19 @@ class KemandaActivity : Activity() {
             startActivity(Intent(this@KemandaActivity, MainActivity::class.java))
           }
         })
+    root.addView(
+        Button(this).apply {
+          text = "Start VPN (filter only, if Tailscale is off)"
+          setOnClickListener {
+            val consent = VpnService.prepare(this@KemandaActivity)
+            if (consent != null) startActivityForResult(consent, 1) else App.get().startVPN()
+          }
+        })
+    root.addView(
+        Button(this).apply {
+          text = "Stop VPN"
+          setOnClickListener { App.get().stopVPN() }
+        })
     note = EditText(this).apply { hint = "Note for the report (what you tested)" }
     root.addView(note)
     url =
@@ -114,6 +128,12 @@ class KemandaActivity : Activity() {
       insets
     }
     setContentView(scroll)
+  }
+
+  @Deprecated("Activity result API kept simple for the prototype")
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    super.onActivityResult(requestCode, resultCode, data)
+    if (requestCode == 1 && resultCode == RESULT_OK) App.get().startVPN()
   }
 
   override fun onResume() {

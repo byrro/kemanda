@@ -51,8 +51,8 @@ func (e *Engine) handleTCP(r *tcp.ForwarderRequest) {
 	if !tlsPort {
 		// No site name will be visible: decide by the DNS answer for this IP.
 		if e.blocked(f.name) {
-			r.Complete(true)
 			e.noteBlocked(f, "tcp/dns")
+			r.Complete(true)
 			return
 		}
 		ctx, cancel := context.WithTimeout(e.ctx, dialTimeout)
@@ -85,8 +85,8 @@ func (e *Engine) handleTCP(r *tcp.ForwarderRequest) {
 		f.how = "sni"
 	}
 	if e.blocked(f.name) || (sni == "" && !e.session.Load() && e.ipBlocked(dst.Addr())) {
+		e.noteBlocked(f, "tcp/"+orDNS(f.how)) // before the reset, while the app's socket exists
 		ep.Abort()
-		e.noteBlocked(f, "tcp/"+orDNS(f.how))
 		return
 	}
 	ctx, cancel := context.WithTimeout(e.ctx, dialTimeout)

@@ -7,6 +7,7 @@
 //	ktest -dns 10.0.2.3 get https://www.youtube.com https://example.com
 //	ktest -dns 10.0.2.3 speed https://speed.cloudflare.com/__down?bytes=50000000
 //	ktest -dns 10.0.2.3 hold https://www.youtube.com/   # slow read until cut
+//	ktest -dns 10.0.2.3 keep https://www.youtube.com/   # is an open connection cut?
 //
 // Build: GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build (x86_64 emulator) or
 // GOARCH=arm64 (phone).
@@ -24,7 +25,10 @@ import (
 	"time"
 )
 
-var dnsServer = flag.String("dns", "8.8.8.8", "DNS server to use (Android has no resolv.conf)")
+var (
+	dnsServer = flag.String("dns", "8.8.8.8", "DNS server to use (Android has no resolv.conf)")
+	connectIP = flag.String("connect", "", "if set, connect to this IP instead of resolving (tests the TLS site-name check)")
+)
 
 func client(timeout time.Duration) *http.Client {
 	r := &net.Resolver{
@@ -35,10 +39,17 @@ func client(timeout time.Duration) *http.Client {
 		},
 	}
 	d := &net.Dialer{Timeout: 10 * time.Second, Resolver: r}
+	dial := d.DialContext
+	if *connectIP != "" {
+		dial = func(ctx context.Context, network, addr string) (net.Conn, error) {
+			_, port, _ := net.SplitHostPort(addr)
+			return d.DialContext(ctx, network, net.JoinHostPort(*connectIP, port))
+		}
+	}
 	return &http.Client{
 		Timeout: timeout,
 		Transport: &http.Transport{
-			DialContext:       d.DialContext,
+			DialContext:       dial,
 			ForceAttemptHTTP2: true,
 			TLSClientConfig:   &tls.Config{},
 			DisableKeepAlives: true,
@@ -100,6 +111,55 @@ func hold(u string) {
 	}
 }
 
+// watchConn reports when a connection's reads start failing (for example, the
+// filter reset it).
+type watchConn struct {
+	net.Conn
+	start time.Time
+	once  bool
+}
+
+func (c *watchConn) Read(p []byte) (int, error) {
+	n, err := c.Conn.Read(p)
+	if err != nil && !c.once {
+		c.once = true
+		fmt.Printf("  connection to %v ended %v after start: %v\n", c.RemoteAddr(), time.Since(c.start).Round(time.Millisecond), err)
+	}
+	return n, err
+}
+
+// keep opens a keep-alive connection, then requests again after wait. If the
+// filter cut the connection in between, the second request needs a new
+// connection (and is blocked); otherwise it reuses the open one.
+func keep(u string, wait time.Duration) {
+	start := time.Now()
+	c := client(15 * time.Second)
+	tr := c.Transport.(*http.Transport)
+	tr.DisableKeepAlives = false
+	dial := tr.DialContext
+	tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		conn, err := dial(ctx, network, addr)
+		if err != nil {
+			return nil, err
+		}
+		fmt.Printf("  new connection to %v\n", conn.RemoteAddr())
+		return &watchConn{Conn: conn, start: start}, nil
+	}
+	for i := 0; i < 2; i++ {
+		resp, err := c.Get(u)
+		if err != nil {
+			fmt.Printf("request %d at %v: FAIL %v\n", i+1, time.Since(start).Round(time.Millisecond), err)
+		} else {
+			io.Copy(io.Discard, resp.Body)
+			resp.Body.Close()
+			fmt.Printf("request %d at %v: OK %d\n", i+1, time.Since(start).Round(time.Millisecond), resp.StatusCode)
+		}
+		if i == 0 {
+			time.Sleep(wait)
+		}
+	}
+}
+
 func main() {
 	flag.Parse()
 	args := flag.Args()
@@ -114,6 +174,8 @@ func main() {
 		speed(args[1])
 	case "hold":
 		hold(args[1])
+	case "keep":
+		keep(args[1], 15*time.Second)
 	default:
 		fmt.Fprintln(os.Stderr, "unknown command")
 		os.Exit(2)

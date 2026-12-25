@@ -4,6 +4,7 @@
 #
 #   ./build.sh            # phone (arm64) + emulator (x86_64)
 #   ./build.sh go-check   # only compile the Go code for Android
+#   ./build.sh kotlin     # rebuild the app, reusing the last Go library
 #
 # Needs: Android SDK (ANDROID_HOME), NDK 27, JDK 17. Tailscale's Go toolchain
 # is downloaded by tool/go on first run.
@@ -37,8 +38,14 @@ if [[ "${1:-}" == "go-check" ]]; then
 	exit 0
 fi
 
-make apk GOMOBILE_TARGET=android/arm64,android/amd64
 out=${KEMANDA_OUT_DIR:-$HOME/.cache/kemanda/out}
 mkdir -p "$out"
-cp tailscale-debug.apk "$out/kemanda-tsfilter.apk"
+if [[ "${1:-}" == "kotlin" ]]; then
+	# Reuse the last Go library; rebuild only the Android app.
+	(cd android && ./gradlew assembleDebug)
+	cp android/build/outputs/apk/debug/android-debug.apk "$out/kemanda-tsfilter.apk"
+else
+	make apk GOMOBILE_TARGET=android/arm64,android/amd64
+	cp tailscale-debug.apk "$out/kemanda-tsfilter.apk"
+fi
 echo "APK: $out/kemanda-tsfilter.apk"

@@ -48,7 +48,7 @@
             android:exported="true"
             android:label="Kemanda filter"
             android:taskAffinity="dev.kemanda.filter"
-            android:theme="@android:style/Theme.Material.Light">
+            android:theme="@android:style/Theme.Material.Light.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
