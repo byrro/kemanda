@@ -36,7 +36,7 @@ Reading plans:
 
 Other tasks, such as doing the dishes, cleaning a room, working out, or cycling for 30 minutes:
 
-- You prove the task with photos, a short video, or both. For video, the phone picks a few frames (one every few seconds, fewer for long videos) and sends only those, never the video itself.
+- You prove the task with photos, a short video, or both, taken live with Kemanda's own camera. Picking from the gallery isn't allowed. For video, the phone picks a few frames (one every few seconds, fewer for long videos) and sends only those, never the video itself.
 - The phone's GPS and clock add evidence, for example the route and duration of a bike ride.
 
 ### Hard to undo in a weak moment
