@@ -10,9 +10,13 @@ Screen-time blockers already exist, but most are easy to undo. When the urge hit
 
 ## What the user gets
 
-### Daily limits for apps and sites
+### Blocked by default, opened in sessions
 
-You set a daily budget for each distraction, for example 20 minutes of chess.com or lichess.org, 15 of YouTube, 10 of Instagram. The limit applies to the app and to the site in the browser, so switching from the YouTube app to youtube.com doesn't help. When the budget runs out, the app or site is blocked until the next day or until you earn more time.
+Your distractions stay blocked until you choose to spend time on them. A distraction groups an app with its sites: YouTube is the YouTube app plus youtube.com, and chess could be chess.com, lichess.org and their apps. Switching from the app to the site doesn't help.
+
+To use one, you start a session, for example 15 minutes of YouTube. The app and its sites open everywhere, in any browser, until the timer ends. If you stop early, you end the session and the minutes left go back to your bank.
+
+Each distraction can have a free daily allowance, for example 15 minutes of YouTube a day. Sessions use that first, then the minutes you've earned.
 
 ### Earning time with real tasks
 
@@ -39,9 +43,21 @@ Other tasks, such as doing the dishes, cleaning a room, working out, or cycling 
 ### Two lock strengths
 
 - Soft lock: a normal install from an app store. It blocks apps and sites like other blockers do, and like them it can be removed.
-- Hard lock: uses Android's "device owner" mode, the feature companies use to manage work phones. It's switched on once, on a freshly reset phone, by scanning a QR code on the first setup screen (or from a computer with adb). After that, the app can't be uninstalled or disabled, and it can block safe mode, reset from settings, developer options, and installing other browsers or apps. The only way out is a full wipe from recovery mode, which erases the phone.
+- Hard lock: uses Android's "device owner" mode, the feature companies use to manage work phones. It's switched on once, on a freshly reset phone, by scanning a QR code on the first setup screen (or from a computer with adb). After that, the app can't be uninstalled or disabled, and it can block safe mode, reset from settings, developer options, and turning its VPN off. The only way out is a full wipe from recovery mode, which erases the phone.
 
 The hard lock works on regular Android, so banking apps and Google apps (Maps, Gmail, Calendar) keep working. No custom system or root is needed.
+
+### How blocking works
+
+- Apps: the hard lock pauses them, so they can't even open. In the soft lock, the VPN filter below cuts their connection.
+- Sites: a VPN filter that runs on the phone, with no server involved, sees which sites every app and browser connects to and blocks the ones outside a session. It covers every browser and the browsers built into other apps, nothing reads your screen, and you can use any browser you like.
+- Some browsers look up sites through their own encrypted service, which would slip past the filter, so the filter blocks those services.
+- With the hard lock, the VPN is always on and can't be turned off or changed. If it stops, the phone has no internet.
+
+Tailscale built in (a must-have):
+
+- Android runs only one VPN at a time, so on its own Kemanda's VPN would push Tailscale out. Instead, Kemanda's VPN includes Tailscale's open-source client (BSD-3 license, which can be combined with Apache 2.0), so your tailnet keeps working while the filter runs.
+- Other VPNs, such as work VPNs, still can't run alongside Kemanda's.
 
 ## With or without a server
 
@@ -81,7 +97,7 @@ Known weak spots:
 
 ## Distribution
 
-- App stores give the soft lock. Google Play requires apps that read the screen or run a VPN to explain why, so expect some back-and-forth in review.
+- App stores give the soft lock. Google Play requires apps that run a VPN to explain why, so expect some back-and-forth in review.
 - The hard lock is installed by scanning a QR code during setup. Android downloads the app from a link (for example a GitHub release) and makes it the device owner. No computer is needed, so a phone shop could do the setup for customers.
 - Since September 30, 2026, phones in Brazil, Indonesia, Singapore and Thailand only install apps from outside the verified stores if the developer is registered with Google, and this reaches every country in 2027. The project needs to register so that APK and QR installs work.
 
@@ -92,8 +108,8 @@ Known weak spots:
 
 ## Open questions
 
-### How sites get blocked
+### New apps
 
-Blocking sites needs one of two approaches. A VPN that runs on the phone blocks them everywhere, but Android runs only one VPN at a time, so it pushes out work VPNs, Tailscale and similar. Reading the browser's address bar works without a VPN but only in browsers the app supports, so the hard lock would block all other browsers.
+Installing a new distraction, say TikTok, takes 30 seconds and gets around your rules. But some new apps are needed right away, like a ride or bank app.
 
-I recommend the address-bar approach, starting with Chrome only and adding other browsers later. Is limiting hard-lock users to Chrome at first acceptable?
+Should a newly installed app be usable right away? I recommend this: new apps that Android files as games, video, social or news wait out the cooldown before they open. All other new apps work at once.
