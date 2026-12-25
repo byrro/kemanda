@@ -11,7 +11,7 @@ Android runs one VPN at a time. Kemanda's VPN has to filter sites and apps and a
 - To filter, Kemanda's VPN must carry all traffic: tailnet traffic goes to Tailscale, and everything else is checked and then sent to the internet by Kemanda itself.
 - Tailscale's Go core already includes a network stack that runs inside the app (gVisor's). It may be able to do the forwarding for us.
 
-Design: the full filter, where all traffic goes through the VPN. A lighter mode that only filters DNS lookups is still being discussed.
+Design: the full filter, where all traffic goes through the VPN. A lighter mode that only filters DNS lookups would use less battery, but it can't stop a video that's already playing when a session ends. It's postponed to a later version.
 
 ## Questions
 

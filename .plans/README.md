@@ -20,7 +20,7 @@ Each distraction can have a free daily allowance, for example 15 minutes of YouT
 
 ### Known distractions start blocked
 
-Kemanda comes with a built-in list of known distractions: the popular social networks, with their apps and sites, and games. Anything on that list is blocked from the moment it's installed, outside a session, so installing TikTok in a weak moment doesn't get around your rules.
+Kemanda comes with a built-in list of known distractions: the popular social networks, with their apps and sites, and games, which Kemanda recognizes by the category they declare or the game engine they're built with. Anything on that list is blocked from the moment it's installed, outside a session, so installing TikTok in a weak moment doesn't get around your rules.
 
 Other new apps work right away, with no cooldown, so a new ride or bank app is never held up. Taking something off the list is a loosening, so it waits out the cooldown.
 
@@ -55,7 +55,7 @@ The hard lock works on regular Android, so banking apps and Google apps (Maps, G
 
 ### How blocking works
 
-- Apps: the hard lock pauses them, so they can't even open. In the soft lock, the VPN filter below cuts their connection.
+- Apps: the hard lock pauses them, so they can't even open. In the soft lock, Kemanda notices when one comes to the front and covers it with its own screen. It knows which app is open, not what's on the screen. The VPN filter below also cuts their connection.
 - Sites: a VPN filter that runs on the phone, with no server involved, sees which sites every app and browser connects to and blocks the ones outside a session. It covers every browser and the browsers built into other apps, nothing reads your screen, and you can use any browser you like.
 - Some browsers look up sites through their own encrypted service, which would slip past the filter, so the filter blocks those services.
 - With the hard lock, the VPN is always on and can't be turned off or changed. If it stops, the phone has no internet.

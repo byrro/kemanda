@@ -9,7 +9,9 @@ Google decides how people can install Kemanda: from Google Play for the soft loc
 Google Play:
 
 1. VPN policy: which declaration does Play ask for, and does "blocking distractions" fit an allowed use? What do reviewers usually ask?
-2. Other sensitive permissions we'll likely need, such as seeing installed apps and usage access: are they allowed for a digital wellbeing app, and what does each one need to declare?
+2. Other permissions for blocking apps (see [soft lock apps](../soft-lock-apps/README.md)):
+   - "Display over other apps" and "usage access" are turned on by the user in Settings, and Play's policy pages have no declaration form for either. Do reviewers still push back on them?
+   - Seeing every installed app is restricted on Play and needs a declaration. Seeing only apps with a launcher icon doesn't. Is that enough for us?
 3. Does including Tailscale in the VPN raise any extra review questions?
 
 Developer registration (outside the stores):
