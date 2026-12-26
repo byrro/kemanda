@@ -5,6 +5,9 @@ package filter
 
 import (
 	"context"
+	"encoding/binary"
+	"io"
+	"net"
 	"net/netip"
 	"strings"
 	"sync"
@@ -37,14 +40,14 @@ func (e *Engine) serveDNS(c *gonet.UDPConn, src, dst netip.AddrPort) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if resp := e.answerDNS(q, src, dst); resp != nil {
+			if resp := e.answerDNS(q, src, dst, "udp"); resp != nil {
 				c.Write(resp)
 			}
 		}()
 	}
 }
 
-func (e *Engine) answerDNS(q []byte, src, dst netip.AddrPort) []byte {
+func (e *Engine) answerDNS(q []byte, src, dst netip.AddrPort, network string) []byte {
 	e.stats.dnsQueries.Add(1)
 	var p dnsmessage.Parser
 	h, err := p.Start(q)
@@ -53,31 +56,50 @@ func (e *Engine) answerDNS(q []byte, src, dst netip.AddrPort) []byte {
 	}
 	qs, err := p.AllQuestions()
 	if err == nil && len(qs) > 0 {
-		name := qs[0].Name.String()
-		if e.blocked(name) {
+		name := strings.TrimSuffix(strings.ToLower(qs[0].Name.String()), ".")
+		switch {
+		case name == firefoxCanary:
+			e.stats.canary.Add(1)
+			e.events.addOnce("canary", "told Firefox to keep its encrypted DNS off")
+			return dnsReply(h, qs, dnsmessage.RCodeNameError)
+		case isEncryptedDNS(name):
+			e.stats.blockedEncDNS.Add(1)
+			e.events.addOnce("encdns:"+name, "blocked encrypted DNS lookup %s", name)
+			return dnsReply(h, qs, dnsmessage.RCodeNameError)
+		case e.blocked(name):
 			e.stats.blockedDNS.Add(1)
-			e.events.addOnce("dns:"+name, "blocked DNS %s", strings.TrimSuffix(name, "."))
+			e.events.addOnce("dns:"+name, "blocked DNS %s", name)
 			return dnsReply(h, qs, dnsmessage.RCodeNameError)
 		}
 	}
-	resp, err := e.upstreamDNS(q, src, dst)
+	resp, err := e.upstreamDNS(q, src, dst, network)
 	if err != nil {
 		if len(qs) > 0 {
 			return dnsReply(h, qs, dnsmessage.RCodeServerFailure)
 		}
 		return nil
 	}
+	if out, ok := stripECH(resp); ok {
+		e.stats.echStripped.Add(1)
+		if len(qs) > 0 {
+			e.events.addOnce("ech:"+qs[0].Name.String(), "removed ECH keys for %s", strings.TrimSuffix(qs[0].Name.String(), "."))
+		}
+		resp = out
+	}
 	e.dns.record(resp)
 	return resp
 }
 
 // upstreamDNS asks Tailscale's resolver for queries to 100.100.100.100, and
-// the original resolver otherwise.
-func (e *Engine) upstreamDNS(q []byte, src, dst netip.AddrPort) ([]byte, error) {
+// the original resolver otherwise. network is "udp" or "tcp".
+func (e *Engine) upstreamDNS(q []byte, src, dst netip.AddrPort, network string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(e.ctx, dnsUpstreamTimeout)
 	defer cancel()
 	if (dst.Addr() == quad100 || dst.Addr() == quad100v6) && e.cfg.DNS != nil {
-		return e.cfg.DNS.Query(ctx, q, "udp", src)
+		return e.cfg.DNS.Query(ctx, q, network, src)
+	}
+	if network == "tcp" {
+		return e.upstreamDNSTCP(ctx, q, dst)
 	}
 	c, err := e.dial(ctx, "udp", dst)
 	if err != nil {
@@ -94,6 +116,60 @@ func (e *Engine) upstreamDNS(q []byte, src, dst netip.AddrPort) ([]byte, error) 
 		return nil, err
 	}
 	return buf[:n], nil
+}
+
+// serveDNSTCP answers DNS over TCP port 53 (used for long answers, or by
+// apps that prefer it), through the same filter as UDP.
+func (e *Engine) serveDNSTCP(c net.Conn, src, dst netip.AddrPort) {
+	defer c.Close()
+	for {
+		c.SetReadDeadline(time.Now().Add(dnsIdle))
+		q, err := readDNSTCP(c)
+		if err != nil {
+			return
+		}
+		resp := e.answerDNS(q, src, dst, "tcp")
+		if resp == nil {
+			return
+		}
+		if err := writeDNSTCP(c, resp); err != nil {
+			return
+		}
+	}
+}
+
+func (e *Engine) upstreamDNSTCP(ctx context.Context, q []byte, dst netip.AddrPort) ([]byte, error) {
+	c, err := e.dial(ctx, "tcp", dst)
+	if err != nil {
+		return nil, err
+	}
+	defer c.Close()
+	c.SetDeadline(time.Now().Add(dnsUpstreamTimeout))
+	if err := writeDNSTCP(c, q); err != nil {
+		return nil, err
+	}
+	return readDNSTCP(c)
+}
+
+// DNS over TCP prefixes each message with its length (RFC 1035 4.2.2).
+func readDNSTCP(r io.Reader) ([]byte, error) {
+	var l [2]byte
+	if _, err := io.ReadFull(r, l[:]); err != nil {
+		return nil, err
+	}
+	b := make([]byte, binary.BigEndian.Uint16(l[:]))
+	if _, err := io.ReadFull(r, b); err != nil {
+		return nil, err
+	}
+	return b, nil
+}
+
+func writeDNSTCP(w io.Writer, m []byte) error {
+	b := make([]byte, 2+len(m))
+	binary.BigEndian.PutUint16(b, uint16(len(m)))
+	copy(b[2:], m)
+	_, err := w.Write(b)
+	return err
 }
 
 func dnsReply(h dnsmessage.Header, qs []dnsmessage.Question, rcode dnsmessage.RCode) []byte {

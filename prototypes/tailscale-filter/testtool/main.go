@@ -8,6 +8,7 @@
 //	ktest -dns 10.0.2.3 speed https://speed.cloudflare.com/__down?bytes=50000000
 //	ktest -dns 10.0.2.3 hold https://www.youtube.com/   # slow read until cut
 //	ktest -dns 10.0.2.3 keep https://www.youtube.com/   # is an open connection cut?
+//	ktest -dns 10.0.2.3 dns [-tcp] crypto.cloudflare.com HTTPS  # one DNS query
 //
 // Build: GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build (x86_64 emulator) or
 // GOARCH=arm64 (phone).
@@ -164,7 +165,7 @@ func main() {
 	flag.Parse()
 	args := flag.Args()
 	if len(args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: ktest [-dns ip] get|speed|hold URL...")
+		fmt.Fprintln(os.Stderr, "usage: ktest [-dns ip] get|speed|hold|keep URL... | dns [-tcp] NAME [TYPE]")
 		os.Exit(2)
 	}
 	switch args[0] {
@@ -176,6 +177,8 @@ func main() {
 		hold(args[1])
 	case "keep":
 		keep(args[1], 15*time.Second)
+	case "dns":
+		lookup(args[1:])
 	default:
 		fmt.Fprintln(os.Stderr, "unknown command")
 		os.Exit(2)

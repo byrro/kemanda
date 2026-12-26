@@ -26,9 +26,10 @@ var _ tun.Device = (*splitTUN)(nil)
 func (e *Engine) toTailscale(p *packet.Parsed) bool {
 	dst := p.Dst.Addr()
 	if dst == quad100 || dst == quad100v6 {
-		// DNS to 100.100.100.100 goes through our DNS filter, which then asks
-		// Tailscale's resolver. Other services on that address stay Tailscale's.
-		return !(p.IPProto == ipproto.UDP && p.Dst.Port() == 53)
+		// DNS to 100.100.100.100 (UDP or TCP) goes through our DNS filter,
+		// which then asks Tailscale's resolver. Other services on that address
+		// stay Tailscale's.
+		return !((p.IPProto == ipproto.UDP || p.IPProto == ipproto.TCP) && p.Dst.Port() == 53)
 	}
 	if cgnat.Contains(dst) || tsULA.Contains(dst) {
 		return true

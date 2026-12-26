@@ -40,7 +40,22 @@ func (e *Engine) handleTCP(r *tcp.ForwarderRequest) {
 	if dst.Port() == 853 {
 		// DNS over TLS would hide lookups from the filter; refusing it makes
 		// Android fall back to plain DNS.
+		e.noteEncDNS("tcp", src, dst, "DNS over TLS")
 		r.Complete(true)
+		return
+	}
+	if dst.Port() == 443 && isResolverIP(dst.Addr()) {
+		// DNS over HTTPS to a public resolver's address, maybe set by IP so
+		// no site name will show.
+		e.noteEncDNS("tcp", src, dst, "DNS over HTTPS")
+		r.Complete(true)
+		return
+	}
+	if dst.Port() == 53 {
+		// Plain DNS over TCP: answer it through the DNS filter.
+		if _, client := e.acceptTCP(r); client != nil {
+			e.serveDNSTCP(client, src, dst)
+		}
 		return
 	}
 
@@ -84,6 +99,11 @@ func (e *Engine) handleTCP(r *tcp.ForwarderRequest) {
 		f.name = sni
 		f.how = "sni"
 	}
+	if isEncryptedDNS(sni) || (sni == "" && e.ipEncDNS(dst.Addr())) {
+		e.noteEncDNS("tcp", src, dst, "DNS over HTTPS "+sni)
+		ep.Abort()
+		return
+	}
 	if e.blocked(f.name) || (sni == "" && !e.session.Load() && e.ipBlocked(dst.Addr())) {
 		e.noteBlocked(f, "tcp/"+orDNS(f.how)) // before the reset, while the app's socket exists
 		ep.Abort()
@@ -105,6 +125,17 @@ func orDNS(how string) string {
 		return "dns"
 	}
 	return how
+}
+
+// noteEncDNS counts a refused encrypted DNS connection.
+func (e *Engine) noteEncDNS(proto string, src, dst netip.AddrPort, what string) {
+	e.stats.blockedEncConn.Add(1)
+	p := 6
+	if proto == "udp" {
+		p = 17
+	}
+	app := e.appFor(p, src, dst)
+	e.events.addOnce("encconn:"+dst.String()+app, "blocked %s %s/%s app=%s", what, proto, dst, app)
 }
 
 func (e *Engine) noteBlocked(f *flow, how string) {

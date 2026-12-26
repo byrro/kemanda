@@ -28,8 +28,15 @@ func (e *Engine) handleUDP(r *udp.ForwarderRequest) bool {
 
 	switch dst.Port() {
 	case 853: // DNS over QUIC would hide lookups.
+		e.noteEncDNS("udp", src, dst, "DNS over QUIC")
 		return false
 	case 443: // QUIC: no site name visible, so decide by IP.
+		if isResolverIP(dst.Addr()) || e.ipEncDNS(dst.Addr()) {
+			// DNS over HTTP/3 (Android's Private DNS uses it for Google and
+			// Cloudflare).
+			e.noteEncDNS("udp", src, dst, "DNS over HTTP/3")
+			return false
+		}
 		if !e.session.Load() && e.ipBlocked(dst.Addr()) {
 			e.stats.blockedQUIC.Add(1)
 			return false

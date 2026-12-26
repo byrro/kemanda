@@ -197,6 +197,17 @@ func (e *Engine) ipBlocked(ip netip.Addr) bool {
 	return false
 }
 
+// ipEncDNS reports whether a recent DNS answer tied ip to an encrypted DNS
+// service (for example, a name resolved before the block list changed).
+func (e *Engine) ipEncDNS(ip netip.Addr) bool {
+	for _, n := range e.dns.names(ip) {
+		if isEncryptedDNS(n) {
+			return true
+		}
+	}
+	return false
+}
+
 // viaTailscale reports whether traffic to ip must be dialed through Tailscale
 // (exit node or public subnet route).
 func (e *Engine) viaTailscale(ip netip.Addr) bool {
