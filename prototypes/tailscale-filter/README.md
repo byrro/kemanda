@@ -59,6 +59,22 @@ Tailscale signed in to a throwaway local [Headscale](https://github.com/juanfont
 
 Not tested here: the phone, Firefox, the YouTube app, QUIC from a real browser, battery.
 
+## Phone results (Samsung Galaxy S24 FE, Android 17), 2026-12-26
+
+On the owner's real tailnet, with the official Tailscale app off. Taken from two reports, about 9 minutes of use.
+
+| Check | Result |
+|---|---|
+| Tailnet and remote machines | Work as usual |
+| Session on: YouTube in Chrome, Firefox and the YouTube app | Works. Video mostly goes over QUIC. |
+| Session off: same three | Blocked. 171 connections, 198 DNS lookups and 80 QUIC packets refused. |
+| Session ends with YouTube open | 33 connections cut |
+| Which app opened a connection | Shown (`com.android.chrome`, `org.mozilla.firefox`, `com.google.android.youtube`). Some blocked retries show none. |
+| Failed outbound connections | 0 |
+| CPU and memory | About 39 CPU-seconds over 9 minutes (25 MB moved). Peak memory 262 MB. |
+
+Not measured yet: battery and speed against the official app alone.
+
 ## Phone test (owner)
 
 1. Download the APK from `http://100.125.85.30:8780/` while the official Tailscale app is still connected, because that address only works over the tailnet. Install it ("Kemanda TS").
