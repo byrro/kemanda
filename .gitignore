@@ -2,3 +2,5 @@
 /.clones/
 # Prototype build outputs (builds run in ~/.cache/kemanda, outside Dropbox)
 /prototypes/tailscale-filter/out/
+# fourdee chat data
+/.fourdee/
