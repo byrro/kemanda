@@ -202,4 +202,6 @@ That's well under the estimates in section 8 (300 changed lines, 2,000–3,000 n
 
 - **Battery and speed:** measure in the real app, and keep the DNS-only mode (section "Fallback") as the plan B.
 - **Encrypted DNS and ECH:** not tested here. On the phone, browsers sometimes reached YouTube's IPs right after the DNS block, from cached answers or their own DNS, and the site-name check caught them. Keep both checks. See the encrypted-dns item.
+  - Done on the emulator on 2026-12-26; see its [findings](../encrypted-dns/findings.md).
+  - One design change came out of it: the forwarder now connects to the site *before* accepting the app's connection (section 3 said "after"). Otherwise, on networks without IPv6, apps saw a reset instead of falling back to IPv4. It adds no round trip.
 - **Tailnet traffic stays unfiltered:** decided, see "Other risks".

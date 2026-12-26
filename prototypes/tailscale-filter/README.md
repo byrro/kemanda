@@ -1,6 +1,6 @@
 # Prototype: Tailscale and the filter in one VPN
 
-A throwaway app for the [tailscale-filter research item](../../.plans/research/tailscale-filter/README.md). It's Tailscale's Android app with Kemanda's filter built in:
+A throwaway app for the [tailscale-filter](../../.plans/research/tailscale-filter/README.md) and [encrypted-dns](../../.plans/research/encrypted-dns/README.md) research items. It's Tailscale's Android app with Kemanda's filter built in:
 
 - All traffic goes through the VPN.
 - Tailnet traffic goes to Tailscale unchanged.
@@ -12,11 +12,12 @@ The design is in [findings.md](../../.plans/research/tailscale-filter/findings.m
 
 - `tailscale-android/`: [tailscale/tailscale-android](https://github.com/tailscale/tailscale-android) at `e2465cc` (BSD-3). It was imported unmodified in commit `9514fb0`, so `git diff 9514fb0 -- tailscale-android` shows exactly what Kemanda changes.
   - `kemanda/filter/` (new, Go): the splitter, the gVisor forwarder, DNS and TLS site-name checks, the connection list and the session switch.
+    - `encdns.go`: the encrypted DNS blocks, Firefox's canary and the ECH stripping (see [below](#encrypted-dns-2026-12-26)).
   - `libtailscale/kemanda.go` (new): wires the filter in and exports the switch to Kotlin.
   - `KemandaActivity.kt` (new): the "Kemanda filter" screen with the switch, live counters and buttons to start or stop the VPN and send a report.
 - `build.sh`: builds the APK in `~/.cache/kemanda/` (outside Dropbox).
 - `serve.py`: serves the APK over the tailnet and saves the reports the app sends.
-- `testtool/`: `ktest`, a command-line client for checking blocking, speed and connection cuts from `adb shell`.
+- `testtool/`: `ktest`, a command-line client for checking blocking, speed, connection cuts and single DNS lookups (`ktest -dns 100.100.100.100 dns crypto.cloudflare.com HTTPS`) from `adb shell`.
 
 ## Changes to Tailscale's code
 
@@ -26,7 +27,7 @@ The design is in [findings.md](../../.plans/research/tailscale-filter/findings.m
   - `interfaces.go`: one new callback, which app owns a connection.
   - `App.kt`: that callback, plus one per-socket debug log removed.
   - Manifest, Gradle and strings: own app ID and name, so it installs next to the official app.
-- New code: about 1,170 lines in the filter, 80 lines of glue and 190 lines for the screen.
+- New code: about 1,550 lines in the filter (1,170 at first, plus 370 for encrypted DNS), 80 lines of glue and 190 lines for the screen.
 
 ## Build
 
@@ -75,6 +76,38 @@ On the owner's real tailnet, with the official Tailscale app off. Taken from two
 
 Skipped by the owner: battery and speed against the official app alone. The research item is closed; see its [findings](../../.plans/research/tailscale-filter/findings.md#prototype-results-closed-2026-12-26).
 
+## Encrypted DNS (2026-12-26)
+
+Added for the [encrypted-dns item](../../.plans/research/encrypted-dns/README.md). The full results and the reasoning are in its [findings](../../.plans/research/encrypted-dns/findings.md).
+
+**What changed:**
+
+- Known encrypted DNS services are blocked, by name (DNS answers "not found", TLS refused) and by address (ports 443 and 853).
+- `use-application-dns.net` gets "not found", so Firefox keeps its own encrypted DNS off.
+- ECH keys are removed from DNS answers. TLS showing `cloudflare-ech.com` is refused.
+- QUIC to addresses our DNS never gave out is refused, so apps fall back to TCP.
+- DNS over TCP port 53 is filtered. Before, it bypassed the filter.
+- The filter connects to the site before accepting the app's connection. On networks without IPv6, apps then fall back to IPv4 instead of seeing a reset.
+- The status screen has new counters: `blockedEncryptedDNSLookups`, `blockedEncryptedDNSConnections`, `firefoxCanary`, `echStripped`, `blockedECH`, `blockedQUICUnknownAddress`.
+
+**Emulator results (Android 17):**
+
+| Browser | Default | Provider forced |
+|---|---|---|
+| Chrome 145 | Falls back | Fails closed |
+| Firefox 162 | Falls back | Increased: falls back. Max: fails closed. |
+| Brave 1.101 | Falls back | Fails closed |
+| Private DNS | Automatic: falls back | Provider set: fails closed, whole phone |
+
+- "Falls back": YouTube blocked, other sites load. "Fails closed": no site loads.
+- Nothing got through. Samsung Internet and Edge weren't tested here (no APK we could fetch); they're on the phone checklist.
+
+**Emulator notes:**
+
+- The emulator's network fakes IPv6 connections, then resets them. To act like an IPv4-only network: `adb root`, then `adb shell sysctl -w net.ipv6.conf.wlan0.disable_ipv6=1`, and the same for `eth0`.
+- `adb root` drops `adb reverse`, so run `adb reverse tcp:8085 tcp:8085` again for Headscale.
+- Chromium browsers save the secure DNS choice only when you leave the settings screen. Force-stopping the browser on that screen loses it.
+
 ## Phone test (owner)
 
 1. Download the APK from `http://<developer machine's tailnet IP>:8780/` (served by `serve.py`) while the official Tailscale app is still connected, because that address only works over the tailnet. Install it ("Kemanda TS").
@@ -85,4 +118,5 @@ Skipped by the owner: battery and speed against the official app alone. The rese
    - youtube.com in Chrome and in Firefox, with the session off and then on.
    - With a video playing, switch the session off. The connection is cut, and buffered video may play on for a bit.
    - Speed (for example fast.com) and a day of normal use, then the same with the official app alone.
-5. Tap "Send report" after each test, with a short note. Reports go to this machine over the tailnet. Each report includes battery charge, the app's CPU time and the filter's counters.
+5. For encrypted DNS, run the [checklist in its findings](../../.plans/research/encrypted-dns/findings.md#phone-checklist-owner-galaxy-s24-fe).
+6. Tap "Send report" after each test, with a short note. Reports go to this machine over the tailnet. Each report includes battery charge, the app's CPU time and the filter's counters.

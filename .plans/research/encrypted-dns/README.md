@@ -1,5 +1,7 @@
 # Encrypted DNS
 
+**Status: emulator done, 2026-12-26.** In every browser's default setup, YouTube stays blocked. Forcing a provider fails closed, and nothing got through. Still to do: the [phone checklist](findings.md#phone-checklist-owner-galaxy-s24-fe), which also covers Samsung Internet and Edge. Results are in [findings.md](findings.md).
+
 A small item.
 
 ## Why
