@@ -87,9 +87,21 @@ func (e *Engine) handleTCP(r *tcp.ForwarderRequest) {
 		return
 	}
 
-	// TLS: accept first, read the hello with the site name, then decide.
+	// TLS: connect to the site first, so an unreachable address (say, IPv6
+	// on a network without it) fails the app's connect and the app tries
+	// another address. Then accept, read the hello with the site name, and
+	// decide. The site sees no data from blocked connections.
+	ctx, cancel := context.WithTimeout(e.ctx, dialTimeout)
+	up, err := e.dial(ctx, "tcp", dst)
+	cancel()
+	if err != nil {
+		r.Complete(true)
+		e.stats.dialErrors.Add(1)
+		return
+	}
 	ep, client := e.acceptTCP(r)
 	if client == nil {
+		up.Close()
 		return
 	}
 	client.SetReadDeadline(time.Now().Add(helloTimeout))
@@ -102,19 +114,13 @@ func (e *Engine) handleTCP(r *tcp.ForwarderRequest) {
 	if isEncryptedDNS(sni) || (sni == "" && e.ipEncDNS(dst.Addr())) {
 		e.noteEncDNS("tcp", src, dst, "DNS over HTTPS "+sni)
 		ep.Abort()
+		up.Close()
 		return
 	}
 	if e.blocked(f.name) || (sni == "" && !e.session.Load() && e.ipBlocked(dst.Addr())) {
 		e.noteBlocked(f, "tcp/"+orDNS(f.how)) // before the reset, while the app's socket exists
 		ep.Abort()
-		return
-	}
-	ctx, cancel := context.WithTimeout(e.ctx, dialTimeout)
-	up, err := e.dial(ctx, "tcp", dst)
-	cancel()
-	if err != nil {
-		ep.Abort()
-		e.stats.dialErrors.Add(1)
+		up.Close()
 		return
 	}
 	e.runTCP(f, ep, client, up, hello)

@@ -45,6 +45,9 @@ if [[ "${1:-}" == "kotlin" ]]; then
 	(cd android && ./gradlew assembleDebug)
 	cp android/build/outputs/apk/debug/android-debug.apk "$out/kemanda-tsfilter.apk"
 else
+	# Upstream's Makefile sometimes keeps the old stripped library after Go
+	# changes, so the APK ships stale Go code. Start it fresh each time.
+	rm -f android/libs/libtailscale.aar libgojni.so.unstripped libgojni.so.stripped libgojni.so.debug
 	make apk GOMOBILE_TARGET=android/arm64,android/amd64
 	cp tailscale-debug.apk "$out/kemanda-tsfilter.apk"
 fi
