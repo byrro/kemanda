@@ -99,6 +99,24 @@ func mustPrefixes(ss ...string) []netip.Prefix {
 	return out
 }
 
+// echPublicNames are the site names that Encrypted Client Hello shows in
+// place of the real one. Cloudflare, by far the largest ECH host, uses one
+// name for all its sites. Our DNS never gives out ECH keys, so a connection
+// using one of these names means the app got keys from DNS we don't see, and
+// the real site is hidden: refuse it.
+var echPublicNames = []string{"cloudflare-ech.com"}
+
+// isECHPublicName reports whether name is an ECH stand-in name.
+func isECHPublicName(name string) bool {
+	name = strings.TrimSuffix(strings.ToLower(name), ".")
+	for _, d := range echPublicNames {
+		if name == d {
+			return true
+		}
+	}
+	return false
+}
+
 // isEncryptedDNS reports whether name belongs to a known encrypted DNS service.
 func isEncryptedDNS(name string) bool {
 	if name == "" {

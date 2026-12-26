@@ -263,6 +263,13 @@ func (c *dnsCache) add(ip netip.Addr, name string) {
 	}
 }
 
+// known reports whether any recent DNS answer contained ip.
+func (c *dnsCache) known(ip netip.Addr) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.m[ip] != nil
+}
+
 func (c *dnsCache) latest(ip netip.Addr) string {
 	c.mu.Lock()
 	defer c.mu.Unlock()

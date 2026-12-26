@@ -41,6 +41,15 @@ func (e *Engine) handleUDP(r *udp.ForwarderRequest) bool {
 			e.stats.blockedQUIC.Add(1)
 			return false
 		}
+		if !e.dns.known(dst.Addr()) {
+			// Our DNS never gave out this address, so the app looked it up
+			// some other way (encrypted DNS we don't know, a cached or
+			// hardcoded address). QUIC would hide the site name; refusing it
+			// sends the app to TCP, where the name is checked.
+			e.stats.blockedQUICUnknown.Add(1)
+			e.events.addOnce("quic-unknown", "refused QUIC to addresses our DNS didn't give out (e.g. %s)", dst.Addr())
+			return false
+		}
 	}
 
 	var wq waiter.Queue

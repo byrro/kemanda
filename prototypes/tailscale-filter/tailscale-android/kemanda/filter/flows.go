@@ -111,6 +111,9 @@ type stats struct {
 	blockedEncConn atomic.Int64 // connections to them (443 by name or IP, 853)
 	canary         atomic.Int64 // Firefox canary lookups answered
 	echStripped    atomic.Int64 // DNS answers with ECH keys removed
+
+	blockedQUICUnknown atomic.Int64 // QUIC to addresses our DNS didn't give out
+	blockedECH         atomic.Int64 // connections hiding the site name with ECH
 }
 
 // eventLog keeps the last few notable events for the status screen.
@@ -168,12 +171,14 @@ type Status struct {
 	Blocked         int64    `json:"blockedConnections"`
 	BlockedDNS      int64    `json:"blockedDNS"`
 	BlockedQUIC     int64    `json:"blockedQUIC"`
+	BlockedQUICUnk  int64    `json:"blockedQUICUnknownAddress"`
 	CutAtSessionEnd int64    `json:"cutAtSessionEnd"`
 	DNSQueries      int64    `json:"dnsQueries"`
 	BlockedEncDNS   int64    `json:"blockedEncryptedDNSLookups"`
 	BlockedEncConn  int64    `json:"blockedEncryptedDNSConnections"`
 	FirefoxCanary   int64    `json:"firefoxCanary"`
 	ECHStripped     int64    `json:"echStripped"`
+	BlockedECH      int64    `json:"blockedECH"`
 	DialErrors      int64    `json:"dialErrors"`
 	MBUp            float64  `json:"mbUp"`
 	MBDown          float64  `json:"mbDown"`
@@ -199,12 +204,14 @@ func (e *Engine) Status() string {
 		Blocked:         e.stats.blocked.Load(),
 		BlockedDNS:      e.stats.blockedDNS.Load(),
 		BlockedQUIC:     e.stats.blockedQUIC.Load(),
+		BlockedQUICUnk:  e.stats.blockedQUICUnknown.Load(),
 		CutAtSessionEnd: e.stats.killed.Load(),
 		DNSQueries:      e.stats.dnsQueries.Load(),
 		BlockedEncDNS:   e.stats.blockedEncDNS.Load(),
 		BlockedEncConn:  e.stats.blockedEncConn.Load(),
 		FirefoxCanary:   e.stats.canary.Load(),
 		ECHStripped:     e.stats.echStripped.Load(),
+		BlockedECH:      e.stats.blockedECH.Load(),
 		DialErrors:      e.stats.dialErrors.Load(),
 		MBUp:            float64(e.stats.bytesUp.Load()) / 1e6,
 		MBDown:          float64(e.stats.bytesDown.Load()) / 1e6,

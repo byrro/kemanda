@@ -117,6 +117,13 @@ func (e *Engine) handleTCP(r *tcp.ForwarderRequest) {
 		up.Close()
 		return
 	}
+	if isECHPublicName(sni) {
+		e.stats.blockedECH.Add(1)
+		e.events.addOnce("ech-hidden", "refused a hidden site name (ECH via %s) %s app=%s", sni, dst, e.appFor(6, src, dst))
+		ep.Abort()
+		up.Close()
+		return
+	}
 	if e.blocked(f.name) || (sni == "" && !e.session.Load() && e.ipBlocked(dst.Addr())) {
 		e.noteBlocked(f, "tcp/"+orDNS(f.how)) // before the reset, while the app's socket exists
 		ep.Abort()

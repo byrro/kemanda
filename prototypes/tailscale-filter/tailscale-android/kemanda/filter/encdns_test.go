@@ -28,6 +28,12 @@ func TestIsEncryptedDNS(t *testing.T) {
 	}
 }
 
+func TestIsECHPublicName(t *testing.T) {
+	if !isECHPublicName("Cloudflare-ECH.com.") || isECHPublicName("cloudflare.com") || isECHPublicName("") {
+		t.Error("isECHPublicName")
+	}
+}
+
 func TestIsResolverIP(t *testing.T) {
 	for ip, want := range map[string]bool{
 		"1.1.1.1":               true,
