@@ -156,3 +156,50 @@ The lighter fallback is a subset of this design. VPN routes cover only the tailn
 ## Recommendation
 
 **Go:** build the prototype on this design. Approved by the owner on 2026-12-25. The main thing to watch on the phone is battery and speed against the official app.
+
+## Prototype results (closed 2026-12-26)
+
+The prototype is in [`prototypes/tailscale-filter/`](../../../prototypes/tailscale-filter/README.md), with full results there. It was tested on an emulator against a throwaway Headscale tailnet, and on the owner's phone on the real tailnet, with the official app off.
+
+**Verdict: the design works. Build Kemanda on it.**
+
+What passed on the phone:
+
+- Tailnet machines and MagicDNS work as usual.
+- With the session off, YouTube is blocked in Chrome, Firefox and the YouTube app.
+- With the session on, YouTube works in all three.
+- When a session ends, open YouTube connections are cut.
+
+On the emulator, exit nodes kept working, YouTube stayed blocked through the exit node, and the filter kept running with Tailscale signed out.
+
+**Skipped by the owner's choice:** battery and speed against the official app alone. Treat battery as unproven until the real app is measured.
+
+What it took:
+
+| Part | Size |
+|---|---|
+| Tailscale's Go core | Unchanged |
+| Changes to upstream libtailscale and Kotlin files | About 105 lines |
+| New Go filter (splitter, gVisor forwarder, DNS, TLS name, flows) | About 1,170 lines |
+| Prototype screen (Kotlin) | About 190 lines |
+
+That's well under the estimates in section 8 (300 changed lines, 2,000–3,000 new). The real app adds policy, a user interface and more checks, so the upkeep estimate still holds.
+
+### Learned while building, not covered above
+
+- **Filter all DNS, not just 100.100.100.100.** Before Tailscale signs in, or when it's off, the VPN uses the phone's normal DNS servers. The splitter sends every UDP port 53 query to the filter. Tailscale's own names still go to its resolver.
+- **The VPN must stay up without Tailscale.** The prototype uses its own private addresses (`10.233.233.2`, `fd00:6b6d:6e64::2`) until Tailscale has an address. The address switch at sign-in resets apps' open connections once, as expected.
+- **QUIC matters.** On the phone, YouTube sends most of its video over QUIC (UDP 443). Refusing QUIC only for blocked sites was enough. Apps fall back to TCP, where the site name is checked.
+- **IPv6-only networks work.** The phone's network uses NAT64 (`64:ff9b::/96` addresses). These go through the filter like any other internet address, and blocking still works.
+- **App lookup works on Android 17.** Chrome, Firefox and the YouTube app were identified. Two things to fix in the real app:
+  - Firefox shows up as `org.mozilla.firefox.sharedID:10363`, because `getNameForUid` returns the shared-UID name. Use `getPackagesForUid` instead.
+  - Some blocked retries showed no app, likely because the connection was gone before the lookup ran.
+- **CPU wasn't profiled.** The phone used about 39 CPU-seconds in 9 minutes of active use (about 25 MB moved). The emulator used about 5% of a core with almost no traffic. Part of that is Tailscale itself and the prototype screen, which refreshes every second. A quick look found no busy loop in the filter's packet loops. Profile CPU when measuring battery in the real app.
+- **Peak memory was 262 MB** for the whole app on the phone, which is fine for now.
+- **Build:** Tailscale's Go toolchain fork (Go 1.27.5 through `./tool/go`), NDK 27.2.12479018, gomobile, JDK 17. The prototype uses its own app ID, so it installs next to the official app.
+
+### Carried into other work
+
+- **Battery and speed:** measure in the real app, and keep the DNS-only mode (section "Fallback") as the plan B.
+- **Encrypted DNS and ECH:** not tested here. On the phone, browsers sometimes reached YouTube's IPs right after the DNS block, from cached answers or their own DNS, and the site-name check caught them. Keep both checks. See the encrypted-dns item.
+- **Tailnet traffic stays unfiltered:** decided, see "Other risks".

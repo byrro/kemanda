@@ -62,7 +62,8 @@ The hard lock works on regular Android, so banking apps and Google apps (Maps, G
 
 Tailscale built in (a must-have):
 
-- Android runs only one VPN at a time, so on its own Kemanda's VPN would push Tailscale out. Instead, Kemanda's VPN includes Tailscale's open-source client (BSD-3 license, which can be combined with Apache 2.0), so your tailnet keeps working while the filter runs.
+- Android runs only one VPN at a time, so on its own Kemanda's VPN would push Tailscale out. Instead, Kemanda's VPN includes Tailscale's open-source client (BSD-3 license, which can be combined with Apache 2.0), so your tailnet keeps working while the filter runs. A prototype confirmed this on a real phone ([research](research/tailscale-filter/README.md)).
+- You sign in to Tailscale inside Kemanda, and the phone joins your tailnet as a new machine. The official Tailscale app stays installed but off.
 - Other VPNs, such as work VPNs, still can't run alongside Kemanda's.
 
 ## With or without a server

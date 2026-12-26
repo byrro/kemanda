@@ -33,7 +33,9 @@ import org.json.JSONObject
  */
 class KemandaActivity : Activity() {
   companion object {
-    const val DEFAULT_REPORT_URL = "http://100.125.85.30:8780/report"
+    // The developer machine's tailnet address, where serve.py runs. Typed once and remembered.
+    const val REPORT_URL_HINT = "http://<developer machine's tailnet IP>:8780/report"
+    const val PREFS = "kemanda_filter"
   }
 
   private val handler = Handler(Looper.getMainLooper())
@@ -103,7 +105,8 @@ class KemandaActivity : Activity() {
     root.addView(note)
     url =
         EditText(this).apply {
-          setText(DEFAULT_REPORT_URL)
+          hint = REPORT_URL_HINT
+          setText(getSharedPreferences(PREFS, MODE_PRIVATE).getString("reportUrl", ""))
           textSize = 12f
           inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         }
@@ -163,6 +166,7 @@ class KemandaActivity : Activity() {
 
   private fun sendReport() {
     val target = url.text.toString()
+    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("reportUrl", target).apply()
     val body =
         JSONObject().apply {
           put("timeMs", System.currentTimeMillis())

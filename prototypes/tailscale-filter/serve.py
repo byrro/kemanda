@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Serves the prototype APK over the tailnet and stores reports the app sends.
 
-    python3 -I serve.py --bind 100.125.85.30 --port 8780
+    python3 -I serve.py --bind <this machine's tailnet IP> --port 8780
 
 GET  /                      download page
 GET  /kemanda-tsfilter.apk  the APK

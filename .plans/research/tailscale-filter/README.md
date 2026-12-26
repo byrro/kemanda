@@ -1,5 +1,7 @@
 # Tailscale and the filter in one VPN
 
+**Status: done, 2026-12-26.** The design works: build Kemanda on it. Battery and speed weren't measured (owner's choice), so measure them in the real app. Results: [findings.md](findings.md) and the [prototype](../../../prototypes/tailscale-filter/README.md).
+
 ## Why
 
 Android runs one VPN at a time. Kemanda's VPN has to filter sites and apps and also keep the user's tailnet working. If this doesn't work, the plan changes, so it comes before anything else.
@@ -35,8 +37,8 @@ References: Tailscale's Android app ([tailscale/tailscale-android](https://githu
 
 ## Done when
 
-- Tailnet machines are reachable by name (for example over SSH) with the filter on.
-- youtube.com is blocked in Chrome and Firefox outside a session and works inside one.
-- youtube.com connections are cut when the session ends. Buffered video may play on for a few minutes, and that's fine.
-- Day-to-day browsing speed and battery are close to the official Tailscale app's.
-- We have a rough estimate of the upkeep for each upstream update.
+- [x] Tailnet machines are reachable by name (for example over SSH) with the filter on.
+- [x] youtube.com is blocked in Chrome and Firefox outside a session and works inside one.
+- [x] youtube.com connections are cut when the session ends. Buffered video may play on for a few minutes, and that's fine.
+- [ ] Day-to-day browsing speed and battery are close to the official Tailscale app's. Skipped by the owner; moved to the real app.
+- [x] We have a rough estimate of the upkeep for each upstream update.

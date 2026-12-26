@@ -73,11 +73,11 @@ On the owner's real tailnet, with the official Tailscale app off. Taken from two
 | Failed outbound connections | 0 |
 | CPU and memory | About 39 CPU-seconds over 9 minutes (25 MB moved). Peak memory 262 MB. |
 
-Not measured yet: battery and speed against the official app alone.
+Skipped by the owner: battery and speed against the official app alone. The research item is closed; see its [findings](../../.plans/research/tailscale-filter/findings.md#prototype-results-closed-2026-12-26).
 
 ## Phone test (owner)
 
-1. Download the APK from `http://100.125.85.30:8780/` while the official Tailscale app is still connected, because that address only works over the tailnet. Install it ("Kemanda TS").
+1. Download the APK from `http://<developer machine's tailnet IP>:8780/` (served by `serve.py`) while the official Tailscale app is still connected, because that address only works over the tailnet. Install it ("Kemanda TS").
 2. In the official Tailscale app, disconnect. If it's set as the always-on VPN, turn that off under Settings → Connections → More connection settings → VPN.
 3. Open "Kemanda TS", log in and connect. The phone joins the tailnet as a new machine.
 4. Open "Kemanda filter" and check the "Done when" list:
