@@ -45,12 +45,12 @@ Tested on 2026-12-26 on the Android 17 emulator (x86_64), with the prototype sig
 | Android Private DNS, "Automatic" (the default) | Falls back | Nothing. Android's DNS over TLS attempt is refused silently. |
 | Private DNS set to `dns.google` or `dns.adguard-dns.com` | Fails closed for the whole phone | Notification: "Network has no internet access. Private DNS server cannot be accessed." Chrome: a blank page that keeps loading. Firefox: "Looks like there's a problem with your internet connection". Apps that do their own DNS still work. |
 
-**ECH:** Cloudflare's test page (`crypto.cloudflare.com/cdn-cgi/trace`) showed `sni=plaintext` in Chrome and Firefox through the filter. As a control, Chrome on Cloudflare's encrypted DNS with the VPN off showed `sni=encrypted`. So without the stripping, the site name would be hidden.
+**ECH:** Cloudflare's test page (`crypto.cloudflare.com/cdn-cgi/trace`) showed `sni=plaintext` in Chrome and Firefox through the filter. As a control, Chrome on Cloudflare's encrypted DNS with the VPN off showed `sni=encrypted`. So a browser that gets the keys does hide the name.
 
 **Gets through:** nothing after the fixes. Before them, one case did: with an unlisted provider in Chrome, `m.youtube.com` loaded over QUIC, and Cloudflare's test page showed `sni=encrypted`. Worth closing, because each fix is about 10 lines and costs normal browsing nothing.
 
 **Not tested: Samsung Internet and Edge.**
-- Neither publishes an APK we can download from here. Third-party mirrors either refused this machine or looked untrustworthy, and Samsung Internet seems to be built for ARM only.
+- Neither publishes an official APK, and the emulator has no Play Store. The third-party mirrors (APKMirror, APKPure, Uptodown) refused connections from this machine. Samsung Internet also seems to be built for ARM only.
 - Both are Chromium-based, so expect Chrome's behavior.
 - Edge for Android apparently has no secure DNS setting: a Microsoft forum feature request from May 2026 asks for one. It only has an enterprise policy.
 - I found no secure DNS setting in Samsung Internet either.
