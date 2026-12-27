@@ -100,7 +100,9 @@ Added for the [encrypted-dns item](../../.plans/research/encrypted-dns/README.md
 | Private DNS | Automatic: falls back | Provider set: fails closed, whole phone |
 
 - "Falls back": YouTube blocked, other sites load. "Fails closed": no site loads.
-- Nothing got through. Samsung Internet and Edge weren't tested here (no APK we could fetch); they're on the phone checklist.
+- Nothing got through. Samsung Internet and Edge weren't tested here (no APK we could fetch).
+
+**Phone results (S24 FE, 2026-12-27):** the same outcomes in Chrome, Firefox and Private DNS. Samsung Internet and Edge fall back and have no secure DNS setting. Session on and off still work. Details in the [findings](../../.plans/research/encrypted-dns/findings.md#phone-results-2026-12-27).
 
 **Emulator notes:**
 

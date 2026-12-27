@@ -9,7 +9,7 @@ All device tests run on one phone: the owner's Samsung Galaxy S24 FE, on Android
 - [Tailscale and the filter in one VPN](tailscale-filter/README.md): the prototype that decides the architecture. **Done 2026-12-26: it works.** Battery and speed are still to measure in the real app.
 - [Blocking apps in the soft lock](soft-lock-apps/README.md): covering distractions and games as they open, including new installs.
 - [Shared servers](shared-domains/README.md): block Instagram without breaking WhatsApp, YouTube without breaking Google.
-- [Encrypted DNS](encrypted-dns/README.md): browsers and Private DNS can't route around the filter. Small item. **Emulator done 2026-12-26: nothing gets through, and forcing a provider fails closed.** The phone checklist is still to run.
+- [Encrypted DNS](encrypted-dns/README.md): browsers and Private DNS can't route around the filter. Small item. **Done 2026-12-27 (emulator and phone): nothing gets through, and forcing a provider fails closed.**
 - [Hard lock on a real phone](hard-lock/README.md): everyday apps keep working with Kemanda as device owner.
 - [Reading text from book photos](book-photos/README.md): on the phone vs with a cloud AI.
 - [Play Store and developer registration](play-store-and-registration/README.md): what Google requires before people can install Kemanda.

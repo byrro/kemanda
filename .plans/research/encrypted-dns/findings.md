@@ -1,10 +1,10 @@
 # Findings: encrypted DNS and Encrypted Client Hello
 
-Tested on 2026-12-26 on the Android 17 emulator (x86_64), with the prototype signed in to the throwaway Headscale tailnet (not the owner's). YouTube session off throughout. The prototype changes are in [`prototypes/tailscale-filter/`](../../../prototypes/tailscale-filter/README.md#encrypted-dns-2026-12-26).
+Tested on 2026-12-26 on the Android 17 emulator (x86_64), with the prototype signed in to the throwaway Headscale tailnet (not the owner's). Confirmed on 2026-12-27 on the owner's Galaxy S24 FE, also covering Samsung Internet and Edge (see [Phone results](#phone-results-2026-12-27)). YouTube session off throughout. The prototype changes are in [`prototypes/tailscale-filter/`](../../../prototypes/tailscale-filter/README.md#encrypted-dns-2026-12-26).
 
 ## Short answer
 
-- **Nothing gets through.** In every browser's default setup, YouTube stays blocked and other sites load.
+- **Nothing gets through.** In every browser's default setup (Chrome, Firefox, Brave, Samsung Internet, Edge), YouTube stays blocked and other sites load.
 - **Forcing a provider fails closed.** If the user picks a provider in Chrome or Brave, picks Firefox's "Max Protection", or sets Android's Private DNS to a provider, nothing loads. Firefox's "Increased Protection" falls back cleanly.
 - **The browsers send the site name in the open.** We remove the ECH keys from DNS answers.
 - **Testing found two gaps, both now closed in the prototype.** Both needed an encrypted DNS service that isn't on our list:
@@ -41,7 +41,7 @@ Tested on 2026-12-26 on the Android 17 emulator (x86_64), with the prototype sig
 | Firefox, Max Protection | Fails closed | Every site: "Address Not Found". There's no warning page or way to continue, despite what the setting's text promises. The first page after launch sometimes loads. |
 | Brave 1.101, default | Falls back | YouTube: "This site can't be reached… DNS address could not be found" |
 | Brave, provider picked (NextDNS) | Fails closed | Every site: the same message |
-| Samsung Internet, Edge | Not tested on the emulator | See "Not tested" below |
+| Samsung Internet, Edge | Not tested on the emulator | Tested on the phone: both fall back. Neither has a secure DNS setting. |
 | Android Private DNS, "Automatic" (the default) | Falls back | Nothing. Android's DNS over TLS attempt is refused silently. |
 | Private DNS set to `dns.google` or `dns.adguard-dns.com` | Fails closed for the whole phone | Notification: "Network has no internet access. Private DNS server cannot be accessed." Chrome: a blank page that keeps loading. Firefox: "Looks like there's a problem with your internet connection". Apps that do their own DNS still work. |
 
@@ -49,17 +49,34 @@ Tested on 2026-12-26 on the Android 17 emulator (x86_64), with the prototype sig
 
 **Gets through:** nothing after the fixes. Before them, one case did: with an unlisted provider in Chrome, `m.youtube.com` loaded over QUIC, and Cloudflare's test page showed `sni=encrypted`. Worth closing, because each fix is about 10 lines and costs normal browsing nothing.
 
-**Not tested: Samsung Internet and Edge.**
-- Neither publishes an official APK, and the emulator has no Play Store. The third-party mirrors (APKMirror, APKPure, Uptodown) refused connections from this machine. Samsung Internet also seems to be built for ARM only.
-- Both are Chromium-based, so expect Chrome's behavior.
-- Edge for Android apparently has no secure DNS setting: a Microsoft forum feature request from May 2026 asks for one. It only has an enterprise policy.
-- I found no secure DNS setting in Samsung Internet either.
-- The phone checklist below covers both.
+**Samsung Internet and Edge weren't tested on the emulator.** Neither publishes an official APK, the emulator has no Play Store, and the third-party mirrors refused connections from this machine. The phone covers both.
+
+## Phone results (2026-12-27)
+
+Galaxy S24 FE, Android 17, on the owner's tailnet with the new build. YouTube session off. I drove the phone over wireless debugging and set every changed setting back afterwards.
+
+| Browser and setting | Outcome | What the user sees |
+|---|---|---|
+| Chrome 159, default | Falls back | YouTube: `DNS_PROBE_FINISHED_NXDOMAIN`. Wikipedia loads. |
+| Chrome, Cloudflare picked | Fails closed | Every site: "Checking the secure DNS configuration" (`DNS_PROBE_FINISHED_BAD_SECURE_CONFIG`) |
+| Samsung Internet 31, default | Falls back | YouTube: "This site can't be reached. Check if there is a typo in www.youtube.com." |
+| Edge 159, default | Falls back | YouTube: "Hmmm… can't reach this page" (`DNS_PROBE_FINISHED_NXDOMAIN`) |
+| Firefox 162, Default Protection | Falls back | YouTube: "Address Not Found" |
+| Firefox, Increased Protection (Cloudflare) | Falls back | Same |
+| Firefox, Max Protection | Fails closed | New sites: "Address Not Found". A site Firefox had looked up a minute before still loaded. |
+| Private DNS `dns.google` | Fails closed, whole phone | Notification "Private DNS server cannot be accessed". Chrome: a blank page that keeps loading. |
+| Session on, then off | Works | YouTube plays. Turning the session off cut 5 connections, then YouTube was blocked again. |
+
+- **Samsung Internet and Edge have no secure DNS setting.** I searched both settings screens for "DNS" and "secure", and read through their privacy screens. Their default is the only case.
+- **Firefox never asked the canary on the phone** (counter 0). Its Default Protection only turns on encrypted DNS in some countries, probably not Brazil, so it used the phone's DNS anyway. On the emulator it did ask, and stayed on our DNS.
+- **Brave isn't installed on the phone.** The emulator covers it.
+- **QUIC to unknown addresses:** 60 refusals in about 25 minutes. 57 came in the first 99 seconds after the VPN started, all to Meta's addresses (`157.240.x`, `57.144.x`, `…face:b00c…`). Meta's apps probably reuse addresses they learned before the VPN started, and should then fall back to TCP. I didn't open them to check. Worth watching in daily use.
+- **Blocked encrypted DNS lookups:** 1,303 by the end. The log showed only the providers the tests turned on (Chrome's Cloudflare, Firefox's Cloudflare about every 30 seconds, Android's `dns.google`). The counter stopped growing once the settings were set back.
 
 ## Answers to the questions
 
 1. **Do browsers fall back cleanly?** Yes, in their default setups, with no broken pages. When the user forces a provider, Chrome, Brave and Firefox (Max) fail closed by design, since that's what strict mode means.
-2. **Firefox's canary:** Firefox asked for it and stayed on our DNS. The canary only matters for "Default Protection". "Increased" falls back anyway because its provider is blocked, and "Max" fails closed.
+2. **Firefox's canary:** on the emulator, Firefox asked for it and stayed on our DNS. On the phone it didn't ask at all, probably because Default Protection is off by default in Brazil. The canary only matters for "Default Protection". "Increased" falls back anyway because its provider is blocked, and "Max" fails closed.
 3. **ECH:** yes, removing the keys from our DNS answers keeps the site name visible. Refusing `cloudflare-ech.com` covers browsers that get the keys some other way.
 4. **Private DNS in the soft lock:** the filter blocks it. Every app that uses Android's normal DNS stops working, and Android shows "Private DNS server cannot be accessed". In the hard lock the setting is locked.
 5. **The list:** see below.
@@ -108,6 +125,8 @@ Bare facts may not be copyrightable, but the EU's database right still protects 
 - **The prototype's build sometimes shipped stale Go code.** Upstream's Makefile kept the old stripped library. `build.sh` now deletes it first.
 
 ## Phone checklist (owner, Galaxy S24 FE)
+
+Done on 2026-12-27 over wireless debugging, except step 9; results are in [Phone results](#phone-results-2026-12-27). Kept for re-runs.
 
 Takes about 20 minutes. Keep the YouTube session off. In each test, type `youtube.com` in the address bar, then `wikipedia.org`.
 
