@@ -4,3 +4,7 @@
 /prototypes/tailscale-filter/out/
 # fourdee chat data
 /.fourdee/
+# Soft-lock prototype build state (builds run in ~/.cache/kemanda)
+/prototypes/soft-lock-apps/app/.gradle/
+/prototypes/soft-lock-apps/app/build/
+/prototypes/soft-lock-apps/app/local.properties
