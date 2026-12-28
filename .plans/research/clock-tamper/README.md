@@ -1,6 +1,6 @@
 # Clock changes
 
-**Status: soft lock works on the emulator (2026-12-27).** Android 10, 13 and 17 tested with a prototype. Results and the recommendation in [findings.md](findings.md). Left: the [phone checklist](findings.md#checklist-for-the-s24-fe), and the owner's call on time zones.
+**Status: soft lock works on the emulator (2026-12-27).** Android 10, 13 and 17 tested with a prototype. Results and the recommendation in [findings.md](findings.md). Time zones and the unconfirmed-time screen decided with the owner on 2026-12-28. Left: the [phone checklist](findings.md#checklist-for-the-s24-fe).
 
 ## Why
 
@@ -25,8 +25,8 @@ Proposed: Kemanda keeps its own clock (a trusted time plus the time since boot) 
 ## Questions
 
 1. Does each idea above work, and on which Android versions? **Yes.** Network time needs Android 13; HTTPS and the time since boot work on every version. The change notices work but aren't needed.
-2. Time zones: travel legitimately changes when a day starts. Could switching time zones by hand earn an extra daily allowance? Should days follow a home time zone, or should a new day need at least about 20 hours since the last one? **Proposed: follow the phone's zone with a 20-hour minimum.** Switching by hand then gains at most 4 hours a day and about one allowance in total. Waiting on the owner.
-3. What does the user see when Kemanda can't confirm the time? **Proposed: nothing is blocked.** After an offline reboot, a quiet line says today's free minutes start once the phone is online.
+2. Time zones: travel legitimately changes when a day starts. Could switching time zones by hand earn an extra daily allowance? Should days follow a home time zone, or should a new day need at least about 20 hours since the last one? **Decided (owner, 2026-12-28): follow the phone's zone with a 20-hour minimum.** Switching by hand then gains at most 4 hours a day and about one allowance in total.
+3. What does the user see when Kemanda can't confirm the time? **Decided (owner, 2026-12-28): nothing is blocked.** After an offline reboot, a quiet line says today's free minutes start once the phone is online.
 
 ## Done when
 

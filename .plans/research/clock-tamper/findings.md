@@ -9,7 +9,7 @@ Tested on 2026-12-27 with the [prototype](../../../prototypes/clock/README.md) o
 - **Kemanda's clock** is the last trusted time plus the time since boot, counted since then. The user can't change the time since boot. Days and sessions run only on this clock, so changing the phone's date, time or time zone doesn't move them.
 - **The trusted time** comes from Android's network time (Android 13+), or else from the Date header of any HTTPS reply (all versions).
 - **After a reboot** the time since boot starts again at zero. Kemanda carries on from the last time it saved (every few seconds), so its clock can be **behind** by however long the phone was off, never ahead. As soon as the phone is online, the network corrects it. So an offline reboot can't start a new day early, even if Kemanda was force-stopped and never saw the clock change.
-- **Time zones:** recommended to follow the phone's time zone, but a new day needs at least 20 hours since the last one started. Travel works as expected, and switching zones by hand gains at most a few hours. See [Time zones](#time-zones).
+- **Time zones:** decided to follow the phone's time zone, but a new day needs at least 20 hours since the last one started. Travel works as expected, and switching zones by hand gains at most a few hours. See [Time zones](#time-zones).
 - **When the time can't be confirmed**, nothing is blocked. At most a new day starts a little late. See [What the user sees](#what-the-user-sees).
 
 ## Results
@@ -38,7 +38,7 @@ Android 13 gave the same results. Android 10 too, with HTTPS as the only source.
 | Notices of time and zone changes (`TIME_SET`, `TIMEZONE_CHANGED`) | All. Still allowed in the manifest after Android 8's limits | Arrived on 10, 13 and 17, and even started the app when its process was dead. Not delivered to a force-stopped app. **The design doesn't need them.** |
 | Android's network time (`SystemClock.currentNetworkTimeClock`) | 13+ | Works on 13 and 17. Ignores manual changes. Keeps working with automatic date and time off, also after a reboot. After a reboot it's missing until the phone is online, then ready at once. The S24 FE has it. |
 | HTTPS Date header | All | Works on 10, 13 and 17. One small request, 0.1–0.75 s, to the nearest second. Fails when the phone's clock is off by more than a certificate's lifetime (tested at five years; two days was fine). |
-| GNSS time (`SystemClock.currentGnssTimeClock`) | 12+ | Unavailable on every emulator. Phones rarely turn it on. Not useful. |
+| GNSS time (`SystemClock.currentGnssTimeClock`) | 12+ | Unavailable on every emulator, but available on the S24 FE. Not needed: network time and HTTPS cover it. |
 
 So Android 10–12 rely on HTTPS alone, and 13+ have both.
 
@@ -52,6 +52,11 @@ So Android 10–12 rely on HTTPS alone, and 13+ have both.
 6. **Days and sessions** use only Kemanda's clock. A session stores the moment it ends on that clock. Each date gives one allowance, and dates only move forward.
 
 Not needed: watching the change notices, reading the "automatic date and time" setting, comparing the two clocks, or blocking anything while the time is unconfirmed.
+
+## Decided (owner, 2026-12-28)
+
+- Days follow the phone's time zone, with at least 20 hours between day starts.
+- When the time can't be confirmed, nothing is blocked. After a restart without network, a quiet line says today's free minutes start once the phone is online.
 
 ## Time zones
 
