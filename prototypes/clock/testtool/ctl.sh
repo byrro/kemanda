@@ -24,22 +24,34 @@ case "${1:-}" in
   events) a shell run-as $pkg cat files/events.log | tail -n "${2:-30}" ;;
   shift)
     root
-    a shell cmd time_detector set_auto_detection_enabled false
-    st=$(a shell cmd time_detector get_time_state)
-    e=$(sed -E 's/.*mElapsedRealtimeMillis=([0-9]+).*/\1/' <<<"$st")
-    u=$(sed -E 's/.*mUnixEpochTimeMillis=([0-9]+).*/\1/' <<<"$st")
-    a shell cmd time_detector suggest_manual_time --elapsed_realtime "$e" --unix_epoch_time $((u + $2 * 1000))
+    if st=$(a shell cmd time_detector get_time_state 2>/dev/null) && [[ $st == TimeState* ]]; then
+      # Android 14+: the same path as Settings' date picker.
+      a shell cmd time_detector set_auto_detection_enabled false
+      e=$(sed -E 's/.*mElapsedRealtimeMillis=([0-9]+).*/\1/' <<<"$st")
+      u=$(sed -E 's/.*mUnixEpochTimeMillis=([0-9]+).*/\1/' <<<"$st")
+      a shell cmd time_detector suggest_manual_time --elapsed_realtime "$e" --unix_epoch_time $((u + $2 * 1000))
+    else
+      # Older: AlarmManager.setTime, which Settings used, and which also sets the hardware clock.
+      a shell settings put global auto_time 0
+      u=$(a shell date +%s | tr -d '\r')
+      a shell service call alarm 2 i64 $(((u + $2) * 1000)) >/dev/null
+    fi
     a shell date ;;
   zone)
     root
-    a shell cmd time_zone_detector set_auto_detection_enabled false
-    a shell cmd time_zone_detector suggest_manual_time_zone --zone_id "$2"
+    if a shell cmd time_zone_detector help 2>/dev/null | grep -q suggest_manual_time_zone; then
+      a shell cmd time_zone_detector set_auto_detection_enabled false
+      a shell cmd time_zone_detector suggest_manual_time_zone --zone_id "$2"
+    else
+      a shell settings put global auto_time_zone 0
+      a shell service call alarm 3 s16 "$2" >/dev/null
+    fi
     a shell date ;;
   auto)
     root
-    v=$([ "$2" = on ] && echo true || echo false)
-    a shell cmd time_detector set_auto_detection_enabled $v
-    a shell cmd time_zone_detector set_auto_detection_enabled $v
+    v=$([ "$2" = on ] && echo 1 || echo 0)
+    a shell settings put global auto_time $v
+    a shell settings put global auto_time_zone $v
     a shell date ;;
   airplane)
     v=$([ "$2" = on ] && echo enable || echo disable)
