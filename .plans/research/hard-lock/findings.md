@@ -1,0 +1,54 @@
+# Hard lock: findings
+
+## Plan
+
+The test phone is the owner's spare Galaxy A06 5G (Android 16, maybe 17 later), not the daily S24 FE. It can be wiped freely, so no accounts have to be removed from the daily phone. The spare S20 FE (Android 13, last patch Oct 2025) is a fallback, for example for tap-to-pay if the A06 has no NFC.
+
+1. **Prototype** ([prototypes/hard-lock](../../../prototypes/hard-lock/README.md)): "Kemanda Lock", a minimal device owner app with one switch per restriction, app pausing and three ways out. It locks the Tailscale filter prototype as the always-on VPN. **Done.**
+2. **Emulator, Android 17:** every restriction, each tried from the shell and the Settings screens. **Done 2026-12-28**, results below.
+3. **A06 from a computer (no QR):** factory reset, skip all accounts, `dpm set-device-owner`, then add the Google and Samsung accounts. Everyday apps for a few days, and each restriction tried from the phone itself, including Samsung's own ways around it (checklist below). Then upgrade to Android 17 with the lock on (question 6).
+4. **A06 by QR:** reset again, QR setup, restore from Google backup, and the Brazil registration check. Probably needs a build that isn't test-only (Android normally refuses test-only APKs outside adb; to confirm) and the APK at a public link, which needs the owner's OK.
+
+## Emulator results (Android 17, x86_64), 2026-12-28
+
+Clean emulator with no accounts, Kemanda Lock as device owner, Kemanda TS as the always-on VPN.
+
+| Check | Result |
+|---|---|
+| Remove from a computer (`dpm remove-active-admin`, test-only build) | Works |
+| "Remove device owner" button, offline, everything on | Works. Restrictions, paused apps and the VPN lock are all gone, and the internet works again. |
+| Auto-undo (2 min) with adb blocked | adb cut at once. Everything was lifted after 3.5 min, and adb came back by itself. |
+| Uninstall or disable Kemanda Lock | Refused (adb and Settings) |
+| Uninstall, disable, force-stop or clear storage of Kemanda TS | Refused (adb and Settings) |
+| Always-on VPN | Starts by itself, also after a restart. Lockdown on. The VPN settings screen is blocked. YouTube still blocked by the filter. |
+| Safe mode | Asked for safe mode on the next start (`persist.sys.safemode=1`, as the power menu does). The phone started normally. |
+| Reset from Settings | "Erase all data" greyed out, "Controlled by admin" |
+| Date and time | Automatic date, time and time zone on and greyed out. `settings put` and `time_detector` have no effect. |
+| Private DNS | Stays on "Automatic". The setting is blocked. |
+| Add user or guest | Greyed out. `pm create-user` refused. |
+| Work profile, app clones, private space | Blocked by Android itself for any device owner, even with Kemanda's switch off |
+| Restart | Device owner, restrictions and VPN lock all kept |
+| Paused app (Chrome) | System dialog: lock icon, "Blocked by work policy", Kemanda's message, and a Close button |
+
+Not checked on the emulator: the power menu itself (long-press opens the assistant on Android 17), what the developer options screen shows while blocked, and recovery mode.
+
+### Notes for the real app
+
+- **The dialog wording is fixed.** Android titles it "Blocked by work policy", and there's no button to open Kemanda. Kemanda's one message is shown for every block: paused apps, VPN settings, Private DNS, reset, force stop. So it has to be general, for example "Locked by Kemanda. Open Kemanda to start a session or change your rules."
+- **Profiles come blocked.** Work profiles, app clones and private space are off for any device owner, so apps can't hide there from pausing. Samsung's Secure Folder and Dual Messenger still need checking on the A06.
+- **The VPN app can't be paused.** Android refuses to suspend the always-on VPN app ("protected package"). That's fine, since in the real app the VPN is Kemanda itself.
+- **`clearDeviceOwnerApp` still works on Android 17**, even though it's deprecated. The real app needs its own way out for the cooldown, so this matters.
+- **Turning adb back on:** lifting the debugging block doesn't turn adb back on by itself. A device owner can turn it back on with `setGlobalSetting(ADB_ENABLED, "1")`.
+
+## A06 checklist (step 3)
+
+Ways out to try from the phone itself, with everything on:
+
+- Power menu: long-press "Power off" for safe mode. Hold volume down while starting.
+- Settings → General management → Reset: factory reset, and "Reset all settings".
+- Samsung extras: Secure Folder, Dual Messenger, Maintenance mode (it switches to a separate user), Kids mode, Samsung's app info screens and its "Device care" force stop.
+- Developer options while blocked: hidden, or shown but off?
+- Date and time, Private DNS, VPN settings, and the always-on VPN after a restart.
+- Recovery mode wipe: confirmed only at the end of the A06 tests, since it ends them.
+
+Everyday apps, a few days with the VPN locked on: banking apps (before and after, since some refuse a VPN), Google Play (sign-in, installs, updates), Gmail, Maps, Calendar, WhatsApp, tap-to-pay if the A06 has NFC.

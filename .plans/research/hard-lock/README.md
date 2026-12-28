@@ -4,13 +4,15 @@
 
 The hard lock makes Kemanda the phone's "device owner". We need to know that everyday apps still work on a phone set up this way, and that the restrictions really hold.
 
-Tests run only on the owner's phone.
+**Status:** prototype built and checked on the Android 17 emulator (2026-12-28). Next: the A06. Plan and results in [findings.md](findings.md).
 
-## Testing safely on a daily phone
+Tests run on the owner's spare Galaxy A06 5G, not their daily phone.
 
-- Setting up with the QR code needs a factory reset. Back up first, and do it once, near the end.
-- For day-to-day development, make Kemanda the device owner from a computer instead (`adb shell dpm set-device-owner`). That needs no reset, only removing the phone's accounts for a moment and adding them back afterwards.
-- Development builds are marked test-only, so they can be removed from a computer (`dpm remove-active-admin`). Release builds can't. That way a bug can't lock the owner out of their own phone.
+## Testing safely
+
+- The A06 can be wiped freely. Setting up with the QR code needs a factory reset, so it comes last.
+- For day-to-day development, make Kemanda the device owner from a computer instead (`adb shell dpm set-device-owner`). That needs no reset, but the phone can't have any accounts at that moment. Add them afterwards.
+- Development builds are marked test-only, so they can be removed from a computer (`dpm remove-active-admin`). Release builds can't. The prototype also has an in-app "remove" button and a timed auto-undo, so a bug can't lock the owner out.
 
 ## Questions
 

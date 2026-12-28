@@ -12,3 +12,7 @@
 /prototypes/clock/app/.gradle/
 /prototypes/clock/app/build/
 /prototypes/clock/app/local.properties
+# Hard-lock prototype build state (builds run in ~/.cache/kemanda)
+/prototypes/hard-lock/app/.gradle/
+/prototypes/hard-lock/app/build/
+/prototypes/hard-lock/app/local.properties
