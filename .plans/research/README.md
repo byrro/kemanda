@@ -13,4 +13,4 @@ Device tests run on the owner's Samsung Galaxy S24 FE, on Android 17. The spare 
 - [Hard lock on a real phone](hard-lock/README.md): everyday apps keep working with Kemanda as device owner.
 - [Reading text from book photos](book-photos/README.md): on the phone vs with a cloud AI.
 - [Play Store and developer registration](play-store-and-registration/README.md): what Google requires before people can install Kemanda.
-- [Clock changes](clock-tamper/README.md): changing the date or time can't reset daily budgets. **Soft lock works on the emulator (2026-12-27):** Kemanda keeps its own clock, so clock and time-zone changes and offline reboots gain nothing meaningful. Days follow the phone's time zone with at least 20 hours between day starts (decided 2026-12-28). The phone checklist is left.
+- [Clock changes](clock-tamper/README.md): changing the date or time can't reset daily budgets. **Done 2026-12-28 (soft lock):** Kemanda keeps its own clock, so clock and time-zone changes and offline reboots gain nothing meaningful. Days follow the phone's time zone with at least 20 hours between day starts. The hard lock part is in the hard-lock item.

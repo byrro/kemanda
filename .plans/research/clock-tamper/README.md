@@ -1,6 +1,6 @@
 # Clock changes
 
-**Status: soft lock works on the emulator (2026-12-27).** Android 10, 13 and 17 tested with a prototype. Results and the recommendation in [findings.md](findings.md). Time zones and the unconfirmed-time screen decided with the owner on 2026-12-28. Left: the [phone checklist](findings.md#checklist-for-the-s24-fe).
+**Status: done (2026-12-28) for the soft lock.** Android 10, 13 and 17 tested on the emulator with a prototype, plus a restart on the owner's S24 FE. Time zones and the unconfirmed-time screen decided with the owner. Results in [findings.md](findings.md). The hard lock part belongs to [Hard lock](../hard-lock/README.md).
 
 ## Why
 
@@ -20,7 +20,7 @@ Ideas checked (see [findings](findings.md#each-piece-and-the-android-it-needs)):
 - Android tells apps when the time is changed. When it is, and after every reboot, check the real time from the network, using Android's own network time or any HTTPS reply.
 - With no network, don't start a new day until the time can be confirmed.
 
-Proposed: Kemanda keeps its own clock (a trusted time plus the time since boot) and never reads the phone's clock after the first run. After a reboot it carries on from its last save, so it can only run behind until the network corrects it, never ahead.
+Decided: Kemanda keeps its own clock (a trusted time plus the time since boot) and never reads the phone's clock after the first run. After a reboot it carries on from its last save, so it can only run behind until the network corrects it, never ahead.
 
 ## Questions
 

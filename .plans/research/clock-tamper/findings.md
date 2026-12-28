@@ -1,6 +1,6 @@
 # Findings: clock changes in the soft lock
 
-Tested on 2026-12-27 with the [prototype](../../../prototypes/clock/README.md) on emulators: Android 17 (API 37), Android 13 (API 33, the first with Android's network time) and Android 10 (API 29, the real app's minimum). A read-only check on the owner's S24 FE confirmed the two system pieces the design reads (boot counter, network time). The full run on the phone is the [checklist](#checklist-for-the-s24-fe) at the end.
+Tested on 2026-12-27 with the [prototype](../../../prototypes/clock/README.md) on emulators: Android 17 (API 37), Android 13 (API 33, the first with Android's network time) and Android 10 (API 29, the real app's minimum). **Closed on 2026-12-28.** The owner skipped the manual clock changes on the phone and trusts the emulator results. The prototype ran on the owner's S24 FE for about 10 hours, including a real restart (see [Phone results](#phone-results-2026-12-28)). The [checklist](#checklist-for-the-s24-fe) at the end is left for testing the real app.
 
 ## Short answer
 
@@ -91,9 +91,17 @@ All fine under the project's best-effort rule (AGENTS.md):
 - **Force-stop.** A force-stopped app gets no notices, and the service stayed down after the reboot until the app was opened. For the clock that's harmless: it resumed behind, as in the table. That blocking stops while the app is stopped is the soft lock's known gap, as in the [soft-lock findings](../soft-lock-apps/findings.md).
 - **Clearing Kemanda's data or reinstalling** starts the day over. That's the same kind of gap as uninstalling, which the soft lock allows by design. Leave the clock and day state out of Android backups, so a restore can't bring back an older day.
 
+## Phone results (2026-12-28)
+
+Kemanda Clock ran on the S24 FE (Android 17) from 00:03 to 09:47, with automatic date and time on, then was uninstalled. No clock changes by hand.
+
+- **Confirmed at once** by network time and HTTPS. The boot counter and GNSS time are available too.
+- **No drift:** checks every 30 minutes corrected nothing (under 1 s) over 6 hours.
+- **A real restart:** the phone was off from about 05:52 to 09:12. Kemanda came back on its own (Samsung delivered the boot notice 91 s after power on), carried on 3 h 20 min behind, and network time corrected it by +3:20:17 at the first check. That's the "behind, never ahead" case on a real phone.
+
 ## Checklist for the S24 FE
 
-About 15 minutes. The agent installs Kemanda Clock over adb first, with your OK. Samsung's settings are under **Settings > General management > Date and time**. After each step, check the screen (or the agent reads the event log over adb).
+For testing the real app. About 15 minutes. The agent installs the app over adb first, with your OK. Samsung's settings are under **Settings > General management > Date and time**. After each step, check the screen (or the agent reads the event log over adb).
 
 1. Open Kemanda Clock, allow notifications, tap **Start service**. Expect "source network time, confirmed" and "boot #" with a number.
 2. Tap **5-min session**. Turn off **Automatic date and time** and set the date to tomorrow. Expect: Kemanda's clock, day and session unchanged; only the "naive app" day goes up.
