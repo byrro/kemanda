@@ -20,9 +20,16 @@ Each distraction can have a free daily allowance, for example 15 minutes of YouT
 
 ### Known distractions start blocked
 
-Kemanda comes with a built-in list of known distractions: the popular social networks, with their apps and sites, and games, which Kemanda recognizes by the category they declare or the game engine they're built with. Anything on that list is blocked from the moment it's installed, outside a session, so installing TikTok in a weak moment doesn't get around your rules.
+Kemanda comes with a built-in list of known distractions: the popular social networks, with their apps and sites. It also recognizes games, mainly by the "game" category they declare, with the game engine they're built with as a backup hint.
 
-Other new apps work right away, with no cooldown, so a new ride or bank app is never held up. Taking something off the list is a loosening, so it waits out the cooldown.
+At setup, Kemanda checks the apps already on the phone and suggests which ones to control. You confirm or change each one. Nothing is blocked yet, so fixing a wrong match, such as a learning app built with a game engine, takes one tap.
+
+After setup, a new-install guard watches for new apps. It's on by default and explained on the setup screen:
+
+- A newly installed known distraction, or an app that declares the "game" category, is blocked right away, outside a session. Installing TikTok in a weak moment doesn't get around your rules.
+- An app whose only hint is a game engine in its files is asked about once, the first time it opens.
+- Other new apps work right away, with no cooldown, so a new ride or bank app is never held up.
+- Turning the guard on takes effect right away. Turning it off, or taking something off the list, is a loosening, so it waits out the cooldown.
 
 ### Earning time with real tasks
 

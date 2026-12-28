@@ -6,7 +6,7 @@ Tested on 2026-12-27 with the [prototype](../../../prototypes/soft-lock-apps/REA
 
 **It works.** Usage access plus Kemanda's own cover screen covers known distractions and games well under a second after they open, including the first time a newly installed game opens. Watching costs about 24 CPU-seconds per screen-on hour. Split screen, pop-up windows, picture-in-picture and media controls are all closed. The open gaps are apps inside Secure Folder or Dual Messenger, and the fact that the soft lock can be force-stopped or uninstalled, which is by design.
 
-Game detection: every game in the sample declares the "game" category. The engine check found no extra game and wrongly flagged one non-game built with Unity. See [Game detection](#game-detection) for the decision this needs.
+Game detection: every game in the sample declares the "game" category. The engine check found no extra game and wrongly flagged one non-game built with Unity. Decided with the owner: the user confirms matches at setup, and after that a new-install guard (on by default) blocks known distractions and declared games right away, and asks about engine-only matches once. See [Game detection](#game-detection).
 
 ## How it works
 
@@ -95,22 +95,22 @@ Totals:
 - **No missed games** on the owner's phone: none of the 139 other apps is a game.
 - **Fixing a wrong match:** the cover has a "Not a distraction (wrong match)" button, and the app list cycles automatic → allowed → blocked when tapped. In the real app, unblocking counts as loosening a rule and waits out the cooldown (for example 72 hours). That's harsh for a wrong match like the learning app above.
 
-Options for engine-only matches (apps whose files show an engine but that don't declare the category):
+### Decided (owner, 2026-12-27)
 
-| Option | Effect |
-|---|---|
-| **A. Ask once.** On first open, the cover says "This looks like a game" with "Block it" or "It's not a game". | No wrong blocks. An undeclared game installed in a weak moment gets through, but none of the 13 games was undeclared. |
-| B. Block, and the fix waits out the cooldown | Safest against games. A learning app wrongly matched is blocked for days. |
-| C. Block, and fixing a wrong match takes effect at once | No cooldown for this one case. Easy to abuse: any undeclared game can be marked "not a game". |
-| D. Drop the engine check | Simplest, and loses nothing on this sample. No backup if a game doesn't declare the category. |
+- **Setup review.** When Kemanda is set up, it checks the apps already on the phone (built-in list, declared category, engine) and suggests which ones to control. The user confirms or changes each one. Nothing is blocked yet, so a wrong match like the learning app above is fixed with one tap and no cooldown.
+- **New-install guard, on by default** and explained on the setup screen. Turning it on is immediate. Turning it off is a loosening and waits out the cooldown.
+- **With the guard on, a new match:**
+  - Known distraction or declared game: blocked right away, not asked about. Asked in a weak moment, the answer would be "don't block".
+  - Engine is the only hint: asked about once, on first open ("This looks like a game": block it, or it's not a game). That's rare: none of the 13 games needed it.
 
-Recommendation: **A**. It keeps the backup without blocking a useful app for days. The decision is the owner's.
+Options considered for engine-only matches: block them, with the fix waiting out the cooldown (a useful app blocked for days); block them, with an instant fix (easy to abuse); drop the engine check (no backup at all).
 
 ## Recommendation for the real app
 
 - **Watcher:** in the VPN's service. Check every second while the screen is on: covers in about half a second and costs about 24 CPU-seconds per screen-on hour. Every 0.5 s is faster but costs twice as much, and isn't needed (see `AGENTS.md`). Stop when the screen turns off.
 - **Cover:** Kemanda's own screen first, overlay as the fallback when the app is still visible after a second or the screen doesn't open within 3 s. Hold audio focus while covering and take it back if lost.
-- **Detection:** the built-in list by package name, the declared category as the main game signal, and the engine check (plus FMOD and Wwise) as a backup handled as decided above. Check apps when installed and on first sight, cached per version.
+- **Detection:** the built-in list by package name, the declared category as the main game signal, and the engine check (plus FMOD and Wwise) as a backup hint. Check apps when installed and on first sight, cached per version.
+- **Setup and new installs:** a setup review of the apps already installed, then the new-install guard, on by default, as decided above. The prototype doesn't have the setup review or the "ask once" prompt. Both are plain screens in the real app.
 - **Permissions:** listen for permission changes and also check on each poll. Show a high-priority alert that comes back each time the screen turns on.
 - **Restarts:** start the watcher on boot, on app update, when the VPN starts and whenever Kemanda's screen opens.
 - **Known gaps to accept or address later:** Secure Folder, Dual Messenger and work profiles; force stop and uninstall in the soft lock; repeated "Close (force stop)" taps.

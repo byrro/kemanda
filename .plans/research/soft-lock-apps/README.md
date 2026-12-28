@@ -1,6 +1,6 @@
 # Blocking apps in the soft lock
 
-**Status (2026-12-27):** prototype tested on the emulator and the owner's S24 FE. It works. Results in [findings.md](findings.md). Still open: the engine-check decision, and the Samsung battery and A06 checks in the findings' checklist.
+**Status (2026-12-27):** prototype tested on the emulator and the owner's S24 FE. It works. Results in [findings.md](findings.md). Still open: the Samsung battery and A06 checks in the findings' checklist.
 
 ## Why
 
@@ -10,7 +10,8 @@ The soft lock can't pause apps the way the hard lock does. Cutting an app's netw
 
 - Kemanda notices when a distraction comes to the front and covers it with its own screen, which offers to start a session. It knows which app is open, never what's on the screen.
 - The VPN filter also cuts the app's connection outside a session, so feeds and notifications stop too.
-- Games are recognized by the "game" category apps declare, with the game engine an app is built with (Unity, Unreal, Godot and so on) as a backup.
+- Games are recognized by the "game" category apps declare, with the game engine an app is built with (Unity, Unreal, Godot and so on) as a backup hint.
+- At setup, the user confirms which detected apps to control. After that, a new-install guard (on by default; turning it off waits out the cooldown) blocks new known distractions and declared games right away, and asks once about apps whose only hint is a game engine. See [findings](findings.md#decided-owner-2026-12-27).
 - New installs: a newly installed known distraction or game gets covered as soon as it comes to the front. A delay of a few seconds is fine. The hard lock can use the same cover for the moment between installing an app and pausing it.
 
 ## Questions
