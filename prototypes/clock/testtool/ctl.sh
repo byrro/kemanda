@@ -16,11 +16,14 @@ adb="${ANDROID_HOME:-$HOME/android-sdk}/platform-tools/adb"
 S=${S:-emulator-5560}
 a() { "$adb" -s "$S" "$@"; }
 pkg=dev.kemanda.clock
+# Setting the time needs root (emulator only); adbd drops root on every reboot.
+root() { [ "$(a shell id -u | tr -d '\r')" = 0 ] || { a root >/dev/null; sleep 3; a wait-for-device; }; }
 
 case "${1:-}" in
   status) a shell run-as $pkg cat files/status.txt ;;
   events) a shell run-as $pkg cat files/events.log | tail -n "${2:-30}" ;;
   shift)
+    root
     a shell cmd time_detector set_auto_detection_enabled false
     st=$(a shell cmd time_detector get_time_state)
     e=$(sed -E 's/.*mElapsedRealtimeMillis=([0-9]+).*/\1/' <<<"$st")
@@ -28,10 +31,12 @@ case "${1:-}" in
     a shell cmd time_detector suggest_manual_time --elapsed_realtime "$e" --unix_epoch_time $((u + $2 * 1000))
     a shell date ;;
   zone)
+    root
     a shell cmd time_zone_detector set_auto_detection_enabled false
     a shell cmd time_zone_detector suggest_manual_time_zone --zone_id "$2"
     a shell date ;;
   auto)
+    root
     v=$([ "$2" = on ] && echo true || echo false)
     a shell cmd time_detector set_auto_detection_enabled $v
     a shell cmd time_zone_detector set_auto_detection_enabled $v

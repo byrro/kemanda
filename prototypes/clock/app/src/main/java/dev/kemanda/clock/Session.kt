@@ -3,21 +3,20 @@
 package dev.kemanda.clock
 
 /**
- * The session timer, on the time since boot, so the phone's clock can't stretch it.
+ * The session timer: it ends at a moment on Kemanda's own clock, so the phone's clock can't
+ * stretch it. Minutes leave the allowance when a session starts and the unused ones come back
+ * when it's stopped early.
  *
- * Minutes leave the allowance when a session starts and the unused ones come back when it's
- * stopped early. The minutes left are saved on every tick; after a reboot the session resumes
- * with those (the reboot itself is free, the phone was off).
+ * Across a reboot the session keeps its end time. Kemanda's clock may run behind until the
+ * network confirms it, so an offline reboot can give back the minutes the phone was off; the
+ * confirmation takes them away again.
  *
  * For comparison it also runs a naive timer on the phone's clock.
  */
 object Session {
   var active by BoolPref("s.active")
     private set
-  private var endElapsed by LongPref("s.end")
-  private var boot by IntPref("s.boot")
-  private var leftAtSave by LongPref("s.left")
-  private var savedElapsed by LongPref("s.savedElapsed")
+  private var endUtc by LongPref("s.endUtc")
   private var naiveEndWall by LongPref("s.naiveEnd")
 
   @Synchronized
@@ -30,34 +29,17 @@ object Session {
     }
     Days.allowanceLeft -= ms
     active = true
-    endElapsed = KClock.elapsed() + ms
-    boot = KClock.bootCount()
-    leftAtSave = ms
-    savedElapsed = KClock.elapsed()
+    endUtc = KClock.now() + ms
     naiveEndWall = System.currentTimeMillis() + ms
-    State.log("session_start", "$minutes min")
+    State.log("session_start", "$minutes min, ends ${State.fmt(endUtc)}")
     return true
   }
 
-  @Synchronized
-  fun remaining(): Long {
-    if (!active) return 0
-    if (boot != KClock.bootCount() || KClock.elapsed() < savedElapsed) {
-      endElapsed = KClock.elapsed() + leftAtSave
-      boot = KClock.bootCount()
-      savedElapsed = KClock.elapsed()
-      State.log("session_resumed", "after a reboot, ${State.dur(leftAtSave)} left")
-    }
-    return endElapsed - KClock.elapsed()
-  }
+  fun remaining(): Long = if (active) endUtc - KClock.now() else 0
 
   @Synchronized
   fun tick() {
-    if (!active) return
-    val r = remaining()
-    leftAtSave = maxOf(r, 0)
-    savedElapsed = KClock.elapsed()
-    if (r <= 0) {
+    if (active && remaining() <= 0) {
       active = false
       State.log("session_end", "timer ran out; naive timer says ${State.dur(naiveLeft())} left")
     }

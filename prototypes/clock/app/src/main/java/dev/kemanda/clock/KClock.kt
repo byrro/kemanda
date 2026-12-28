@@ -60,7 +60,7 @@ object KClock {
   private fun raw() = anchorUtc + (elapsed() - anchorElapsed)
 
   /** For log lines: no boot check, so logging never changes state. */
-  fun peekText(): String = if (anchorUtc == NONE) "-" else State.fmt(raw())
+  fun peekText(): String = if (anchorUtc == NONE || !sameBoot()) "-" else State.fmt(raw())
 
   @Synchronized
   fun save() {
