@@ -8,3 +8,7 @@
 /prototypes/soft-lock-apps/app/.gradle/
 /prototypes/soft-lock-apps/app/build/
 /prototypes/soft-lock-apps/app/local.properties
+# Clock prototype build state (builds run in ~/.cache/kemanda)
+/prototypes/clock/app/.gradle/
+/prototypes/clock/app/build/
+/prototypes/clock/app/local.properties
