@@ -48,6 +48,7 @@ Galaxy A06 5G (SM-A066M), Android 16, One UI build A066MUBS9CZI1, security patch
 - Lifting the debugging block used to rewrite the adb setting even when adb was already on. That restarted adb and dropped the wireless connection. It's fixed: the setting is now written only when adb is off.
 - Everything on except the debugging block, with YouTube paused: the VPN comes up locked, sites load and YouTube is blocked. Same effective restrictions as on the emulator.
 - The owner added Google, Samsung and Wise accounts. Play installs and two bank apps worked. But at 18:41 the device owner was gone. A prototype bug caused it, not Android: the screen took adb commands as extras on its starting intent. When Android recreated it (the A06 has 4 GB and was busy installing apps), it replayed the 18:14 "remove" test command. The fix: adb commands now go to a receiver that only the adb shell can reach (it requires the DUMP permission). It's unclear how much of the app test ran with the lock on, so it has to be redone.
+- Redone the same evening. The owner removed the accounts, `dpm set-device-owner` worked again, and everything was turned back on. A watcher on the computer logged the lock state every minute: device owner, all 9 restrictions and the VPN stayed on the whole time. With the lock on, the owner added the Google and Samsung accounts back. Play (install and updates), Gmail, Maps and two Brazilian bank apps all worked normally. YouTube showed the "blocked" dialog, and youtube.com didn't load.
 
 ## A06 checklist (step 3)
 
