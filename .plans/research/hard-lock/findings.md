@@ -50,6 +50,24 @@ Galaxy A06 5G (SM-A066M), Android 16, One UI build A066MUBS9CZI1, security patch
 - The owner added Google, Samsung and Wise accounts. Play installs and two bank apps worked. But at 18:41 the device owner was gone. A prototype bug caused it, not Android: the screen took adb commands as extras on its starting intent. When Android recreated it (the A06 has 4 GB and was busy installing apps), it replayed the 18:14 "remove" test command. The fix: adb commands now go to a receiver that only the adb shell can reach (it requires the DUMP permission). It's unclear how much of the app test ran with the lock on, so it has to be redone.
 - Redone the same evening. The owner removed the accounts, `dpm set-device-owner` worked again, and everything was turned back on. A watcher on the computer logged the lock state every minute: device owner, all 9 restrictions and the VPN stayed on the whole time. With the lock on, the owner added the Google and Samsung accounts back. Play (install and updates), Gmail, Maps and two Brazilian bank apps all worked normally. YouTube showed the "blocked" dialog, and youtube.com didn't load.
 
+### Samsung's own ways around it (A06, from the computer, everything on)
+
+| Tried | Result |
+|---|---|
+| Secure Folder | "Security policy prevents the installation of Secure Folder." |
+| Dual Messenger (second copy of Facebook) | Its screen opens and asks to install. Then the switch stays off and no second copy appears. |
+| Maintenance mode (switches to a separate user) | Greyed out |
+| Factory data reset (General management → Reset) | "Action not allowed" |
+| VPN settings, Private DNS | "Action not allowed" |
+| Date and time | Automatic date, time and time zone on and greyed out, "Controlled by admin" |
+| Kemanda TS: Uninstall, Force stop | "Action not allowed" |
+| Kemanda TS: Clear data | Samsung shows the confirmation, then "Unable to delete data for app." The VPN keeps running. |
+| Kemanda TS: battery limits | Stuck on "Unrestricted". "Optimized" and "Restricted" greyed out. |
+| Kemanda Lock: Uninstall, Force stop, Clear data | Greyed out or does nothing |
+| Reset all settings | Asks for the screen-lock PIN, so the owner has to test it |
+
+On Samsung, the blocked dialog is titled "Action not allowed" instead of "Blocked by work policy". It shows Kemanda's message the same way.
+
 ## A06 checklist (step 3)
 
 Ways out to try from the phone itself, with everything on:
