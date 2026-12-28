@@ -11,7 +11,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 P=dev.kemanda.softlock
 
 $adb shell input keyevent KEYCODE_WAKEUP
-$adb shell am start -S -n $P/.MainActivity --es mode "$mode" --ei interval "$interval" --ez clearLog true --ez start true >/dev/null
+$adb shell am start -S --user 0 -n $P/.MainActivity --es mode "$mode" --ei interval "$interval" --ez clearLog true --ez start true >/dev/null
 sleep 2
 for i in $(seq 1 "$runs"); do
 	$adb shell input keyevent KEYCODE_HOME

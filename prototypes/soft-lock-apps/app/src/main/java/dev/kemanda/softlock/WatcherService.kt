@@ -163,6 +163,7 @@ class WatcherService : Service() {
     usm = getSystemService(UsageStatsManager::class.java)
     pm = getSystemService(PowerManager::class.java)
     overlay = OverlayCover(this)
+    AudioGrab.coverUp = { CoverState.screenResumedFor != null || overlay.shownFor != null }
     createChannels()
     worker = HandlerThread("watcher").apply { start() }
     bg = Handler(worker.looper)
@@ -340,6 +341,12 @@ class WatcherService : Service() {
     when (e.eventType) {
       UsageEvents.Event.FOREGROUND_SERVICE_START -> {
         if (fgServices.add(pkg) && pkg != packageName) Store.log("fgs_start", mapOf("pkg" to pkg))
+        // A blocked app started a background service, likely playback from media controls or
+        // background play: take audio focus so it pauses. Only for fresh events, not the replay.
+        if (pkg != packageName && System.currentTimeMillis() - e.timeStamp < 10_000) {
+          val v = Classifier.verdict(this, pkg)
+          if (v.blocked && !Store.inSession(pkg)) AudioGrab.pulse(this, pkg)
+        }
       }
       UsageEvents.Event.FOREGROUND_SERVICE_STOP -> fgServices.remove(pkg)
     }

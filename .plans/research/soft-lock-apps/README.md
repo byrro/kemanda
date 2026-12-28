@@ -1,5 +1,7 @@
 # Blocking apps in the soft lock
 
+**Status (2026-12-27):** prototype tested on the emulator and the owner's S24 FE. It works. Results in [findings.md](findings.md). Still open: the engine-check decision, and the Samsung battery and A06 checks in the findings' checklist.
+
 ## Why
 
 The soft lock can't pause apps the way the hard lock does. Cutting an app's network isn't enough, since offline games keep working.
@@ -13,7 +15,7 @@ The soft lock can't pause apps the way the hard lock does. Cutting an app's netw
 
 ## Questions
 
-1. How quickly does Kemanda notice an app came to the front (target: 1 to 2 seconds), and how much battery does watching cost?
+1. How quickly does Kemanda notice an app came to the front, and how much battery does watching cost? Kemanda is best effort (see `AGENTS.md`): a cover that takes a few seconds, or even a minute, is fine.
 2. Permissions: "usage access" and "display over other apps". The user turns both on in Settings, and Google Play has no declaration form for either. Do reviewers question them for a wellbeing app anyway? (See [Play Store](../play-store-and-registration/README.md).)
 3. Does Android 17 or Samsung's One UI limit drawing over other apps or opening a screen from the background? Does Samsung's battery saver put Kemanda to sleep?
 4. Can the cover be dodged: split screen, picture-in-picture (a YouTube video in a small window), Samsung's pop-up windows, media controls in notifications, the app's home screen widgets?
@@ -26,6 +28,6 @@ A prototype on the owner's phone in the soft lock: a list of known distractions 
 
 ## Done when
 
-- Known distractions and offline games are covered within about 2 seconds, including right after they're installed.
+- Known distractions and offline games are covered within seconds, including right after they're installed. Best effort: a slower cover is acceptable if it keeps things simple.
 - Each way of dodging in question 4 has been tried and is either closed or written down as a known gap.
 - Game detection numbers on the sample.

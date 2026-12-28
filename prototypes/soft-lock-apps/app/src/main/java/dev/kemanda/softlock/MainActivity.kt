@@ -32,7 +32,9 @@ import java.util.Locale
  * events and how each launcher app is classified (tap an app to fix a wrong match).
  *
  * adb shortcuts (extras): mode=SCREEN|OVERLAY|AUTO, interval=<ms>, start=true, stop=true,
- * clearLog=true, report=true (saves files/report.json), send=true, note=<text>.
+ * clearLog=true, report=true (saves files/report.json), send=true, note=<text>,
+ * session=<package> minutes=<n>, endSession=<package>, block|allow|auto=<package> (override),
+ * reportUrl=<url>.
  */
 class MainActivity : Activity() {
   companion object {
@@ -166,6 +168,12 @@ class MainActivity : Activity() {
     i.getStringExtra("interval")?.toLongOrNull()?.let { Store.intervalMs = it }
     if (i.hasExtra("interval") && i.getStringExtra("interval") == null) Store.intervalMs = i.getIntExtra("interval", 500).toLong()
     if (i.getBooleanExtra("clearLog", false)) Store.clearLog()
+    i.getStringExtra("session")?.let { Store.startSession(it, i.getIntExtra("minutes", 5)) }
+    i.getStringExtra("endSession")?.let { Store.endSession(it) }
+    i.getStringExtra("block")?.let { Store.setOverride(it, true) }
+    i.getStringExtra("allow")?.let { Store.setOverride(it, false) }
+    i.getStringExtra("auto")?.let { Store.setOverride(it, null) }
+    i.getStringExtra("reportUrl")?.let { Store.reportUrl = it; if (::url.isInitialized) url.setText(it) }
     if (i.getBooleanExtra("stop", false)) WatcherService.stop(this)
     if (i.getBooleanExtra("start", false)) WatcherService.start(this)
     val n = i.getStringExtra("note") ?: ""

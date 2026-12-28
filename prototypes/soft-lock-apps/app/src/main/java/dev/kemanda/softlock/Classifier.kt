@@ -110,6 +110,11 @@ object Classifier {
           "libcorona.so" to "Solar2D",
           "libgdx.so" to "libGDX",
           "liblove.so" to "LÖVE",
+          // Game audio engines: a weaker hint, but almost only games ship them.
+          "libfmod.so" to "FMOD audio",
+          "libfmodL.so" to "FMOD audio",
+          "libfmodstudio.so" to "FMOD audio",
+          "libAkSoundEngine.so" to "Wwise audio",
       )
 
   /** Asset folders that give away an engine when the libraries live elsewhere. */

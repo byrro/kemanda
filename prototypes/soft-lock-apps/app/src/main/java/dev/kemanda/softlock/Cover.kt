@@ -34,14 +34,24 @@ object CoverState {
   val graceUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
 }
 
-/** Grabs audio focus while a cover is up, so well-behaved media apps and games pause their sound. */
+/**
+ * Grabs audio focus while a cover is up, so well-behaved media apps and games pause their sound.
+ * If another app takes focus back while the cover is up (media controls in the notification
+ * shade), grab it again.
+ */
 object AudioGrab {
   private var request: AudioFocusRequest? = null
+  private var pkg: String? = null
+  private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+  /** Set by the overlay and the cover screen: is a cover showing right now? */
+  @Volatile var coverUp: () -> Boolean = { false }
 
   @Synchronized
-  fun grab(ctx: Context, pkg: String) {
+  fun grab(ctx: Context, pkg: String, why: String = "cover") {
     if (request != null) return
-    val am = ctx.getSystemService(AudioManager::class.java)
+    val app = ctx.applicationContext
+    val am = app.getSystemService(AudioManager::class.java)
     val r =
         AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(
@@ -49,11 +59,20 @@ object AudioGrab {
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
                     .build())
-            .setOnAudioFocusChangeListener {}
+            .setOnAudioFocusChangeListener({ change ->
+              if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                synchronized(this) { request = null }
+                if (coverUp()) {
+                  Store.log("audio_focus_lost", mapOf("pkg" to this.pkg, "change" to change))
+                  main.postDelayed({ grab(app, this.pkg ?: "", "regrab") }, 300)
+                }
+              }
+            }, main)
             .build()
     val res = am.requestAudioFocus(r)
-    request = r
-    Store.log("audio_focus", mapOf("pkg" to pkg, "result" to
+    request = if (res == AudioManager.AUDIOFOCUS_REQUEST_FAILED) null else r
+    this.pkg = pkg
+    Store.log("audio_focus", mapOf("pkg" to pkg, "why" to why, "result" to
         when (res) {
           AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> "granted"
           AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> "delayed"
@@ -61,10 +80,19 @@ object AudioGrab {
         }))
   }
 
+  /** Takes focus for a moment, so a blocked app playing in the background pauses. */
+  fun pulse(ctx: Context, pkg: String) {
+    main.post {
+      if (request != null) return@post
+      grab(ctx, pkg, "background_playback")
+      main.postDelayed({ if (!coverUp()) release(ctx) }, 2_000)
+    }
+  }
+
   @Synchronized
   fun release(ctx: Context) {
     val r = request ?: return
-    ctx.getSystemService(AudioManager::class.java).abandonAudioFocusRequest(r)
+    ctx.applicationContext.getSystemService(AudioManager::class.java).abandonAudioFocusRequest(r)
     request = null
   }
 }
