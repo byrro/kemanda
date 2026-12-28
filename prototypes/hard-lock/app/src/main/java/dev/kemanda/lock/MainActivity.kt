@@ -21,14 +21,8 @@ import android.widget.Toast
 
 /**
  * One screen: the escapes at the top, then a switch per restriction, then apps to pause.
- *
- * adb extras (all optional), e.g.
- *   adb shell am start -n dev.kemanda.lock/.MainActivity --es on safemode,reset
- *   --es on KEYS / --es off KEYS   comma-separated keys: vpn vpnapp safemode reset time dns users debug
- *   --es pause PKGS / --es unpause PKGS
- *   --ei autoundo N                undo everything in N minutes (0 cancels)
- *   --ez undo true                 undo everything now, stay device owner
- *   --ez remove true               undo everything and stop being device owner
+ * Commands from a computer go to [AdbControl], not here: Android replays an activity's
+ * starting intent when it recreates it, which once re-ran an old "remove" command.
  */
 class MainActivity : Activity() {
   private val main = Handler(Looper.getMainLooper())
@@ -90,7 +84,6 @@ class MainActivity : Activity() {
     col.addView(logView)
 
     setContentView(ScrollView(this).apply { addView(col) })
-    handle(intent)
   }
 
   override fun onResume() {
@@ -101,23 +94,6 @@ class MainActivity : Activity() {
   override fun onPause() {
     super.onPause()
     main.removeCallbacks(refresh)
-  }
-
-  override fun onNewIntent(intent: Intent) {
-    super.onNewIntent(intent)
-    handle(intent)
-  }
-
-  private fun handle(i: Intent) {
-    fun keys(name: String) = i.getStringExtra(name)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
-    keys("on").forEach { Lock.set(this, it, true) }
-    keys("off").forEach { Lock.set(this, it, false) }
-    keys("pause").takeIf { it.isNotEmpty() }?.let { Lock.pause(this, it, true) }
-    keys("unpause").takeIf { it.isNotEmpty() }?.let { Lock.pause(this, it, false) }
-    if (i.hasExtra("autoundo")) i.getIntExtra("autoundo", 0).let { if (it > 0) AutoUndo.schedule(this, it) else AutoUndo.cancel(this) }
-    if (i.getBooleanExtra("undo", false)) Lock.undoAll(this, "adb")
-    if (i.getBooleanExtra("remove", false)) Lock.removeOwner(this)
-    if (::status.isInitialized) update()
   }
 
   private fun launchableApps(): List<Pair<String, String>> {

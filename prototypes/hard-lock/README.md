@@ -42,10 +42,10 @@ adb shell dpm set-device-owner dev.kemanda.lock/.LockAdmin   # no accounts or ex
 ## Driving it from adb
 
 ```
-adb shell am start -n dev.kemanda.lock/.MainActivity --es on vpn,vpnapp,safemode,reset,time,dns,users
-adb shell am start -n dev.kemanda.lock/.MainActivity --es pause com.android.chrome
-adb shell am start -n dev.kemanda.lock/.MainActivity --ei autoundo 10 --es on debug
-adb shell am start -n dev.kemanda.lock/.MainActivity --ez undo true      # or --ez remove true
+adb shell am broadcast -n dev.kemanda.lock/.AdbControl --es on vpn,vpnapp,safemode,reset,time,dns,users
+adb shell am broadcast -n dev.kemanda.lock/.AdbControl --es pause com.android.chrome
+adb shell am broadcast -n dev.kemanda.lock/.AdbControl --ei autoundo 10 --es on debug
+adb shell am broadcast -n dev.kemanda.lock/.AdbControl --ez undo true      # or --ez remove true
 adb logcat -s KemandaLock
 ```
 
