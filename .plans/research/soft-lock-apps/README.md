@@ -1,6 +1,6 @@
 # Blocking apps in the soft lock
 
-**Status (2026-12-27):** prototype tested on the emulator and the owner's S24 FE. It works. Results in [findings.md](findings.md). Still open: the Samsung battery and A06 checks in the findings' checklist.
+**Status: done (2026-12-27).** The prototype works on the emulator and the owner's S24 FE. Results in [findings.md](findings.md). Samsung's battery saver and the A06 are left unproven until the real app is tested, with the checklist in the findings.
 
 ## Why
 

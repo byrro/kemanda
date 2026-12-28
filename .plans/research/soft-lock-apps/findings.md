@@ -1,6 +1,6 @@
 # Findings: covering distractions in the soft lock
 
-Tested on 2026-12-27 with the [prototype](../../../prototypes/soft-lock-apps/README.md), first on the Android 17 emulator, then on the owner's Galaxy S24 FE (Android 17, One UI 9) over adb. The Galaxy A06 (Android 16) and Samsung's battery saver over several days are still to check, with the [checklist](#checklist-for-samsung-phones) below.
+Tested on 2026-12-27 with the [prototype](../../../prototypes/soft-lock-apps/README.md), first on the Android 17 emulator, then on the owner's Galaxy S24 FE (Android 17, One UI 9) over adb. **Closed on 2026-12-27.** Samsung's battery saver over several days and the Galaxy A06 (Android 16) weren't tested. Treat them as unproven until the real app is tested, with the [checklist](#checklist-for-samsung-phones) below. Nothing in the design depends on them: if Samsung puts Kemanda to sleep, the fix is asking users to add it to "Never sleeping apps".
 
 ## Short answer
 
@@ -118,7 +118,7 @@ Options considered for engine-only matches: block them, with the fix waiting out
 
 ## Checklist for Samsung phones
 
-Run on the S24 FE first, then on the A06 (Android 16). Before you start: install Kemanda SL from `http://<developer machine's tailnet IP>:8781/` (or ask the agent to push it over adb), turn on both permissions and notifications, put `http://<developer machine's tailnet IP>:8781/report` in the report field, and tap "Start watcher". Leave the app's battery setting at the default ("Optimized"). After each step, tap "Send report" with a short note.
+For testing the real app (or this prototype). Run on the S24 FE first, then on the A06 (Android 16). Before you start: install Kemanda SL from `http://<developer machine's tailnet IP>:8781/` (or ask the agent to push it over adb), turn on both permissions and notifications, put `http://<developer machine's tailnet IP>:8781/report` in the report field, and tap "Start watcher". Leave the app's battery setting at the default ("Optimized"). After each step, tap "Send report" with a short note.
 
 1. **Basic:** open YouTube, Instagram and a game. Each is covered within a couple of seconds.
 2. **Pop-up window:** Recents → YouTube icon → "Open in pop-up view". Covered within a few seconds. "Close YouTube (force stop)" gets you out.
