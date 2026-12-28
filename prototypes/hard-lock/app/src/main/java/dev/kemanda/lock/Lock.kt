@@ -113,9 +113,14 @@ object Lock {
           attempt("allow stop/clear") { d.setUserControlDisabledPackages(a, emptyList()) }
         }
         // Blocking debugging turns adb off, and lifting the block doesn't turn it back on.
-        // Turn it back on, so a computer can reach a test phone again (may be refused).
+        // Turn it back on, so a computer can reach a test phone again. Only when it's off:
+        // writing the setting restarts adb, which drops wireless debugging connections.
         "debug" -> attempt("adb back on") {
-          d.setGlobalSetting(a, android.provider.Settings.Global.ADB_ENABLED, "1")
+          val adb = android.provider.Settings.Global.ADB_ENABLED
+          if (android.provider.Settings.Global.getInt(c.contentResolver, adb, 0) == 0) {
+            d.setGlobalSetting(a, adb, "1")
+            log(c, "adb turned back on")
+          }
         }
         "time" -> if (Build.VERSION.SDK_INT >= 36) attempt("time policy off") {
           // Leave automatic time on, just stop forcing it.

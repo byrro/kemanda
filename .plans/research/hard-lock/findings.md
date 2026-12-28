@@ -40,6 +40,14 @@ Not checked on the emulator: the power menu itself (long-press opens the assista
 - **`clearDeviceOwnerApp` still works on Android 17**, even though it's deprecated. The real app needs its own way out for the cooldown, so this matters.
 - **Turning adb back on:** lifting the debugging block doesn't turn adb back on by itself. A device owner can turn it back on with `setGlobalSetting(ADB_ENABLED, "1")`.
 
+## A06 progress (step 3)
+
+Galaxy A06 5G (SM-A066M), Android 16, One UI build A066MUBS9CZI1, security patch 2026-09-05. **No NFC**, so tap-to-pay needs the S20 FE.
+
+- 2026-12-28: factory reset, no accounts, paired over wireless debugging with a QR code served on the tailnet. `dpm set-device-owner` worked. Both ways out work here too: `dpm remove-active-admin` and the in-app remove.
+- Lifting the debugging block used to rewrite the adb setting even when adb was already on. That restarted adb and dropped the wireless connection. It's fixed: the setting is now written only when adb is off.
+- Everything on except the debugging block, with YouTube paused: the VPN comes up locked, sites load and YouTube is blocked. Same effective restrictions as on the emulator.
+
 ## A06 checklist (step 3)
 
 Ways out to try from the phone itself, with everything on:
