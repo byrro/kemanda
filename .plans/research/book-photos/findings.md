@@ -65,6 +65,9 @@ What's behind the errors:
 - **ML Kit:**
   - Most of its error is extra text, not misread words: the edge of the facing page, the verse line numbers, and the order of right-aligned verse endings.
   - Even its worst page has 94% of the words.
+  - That worst page (curve, thumb, facing page in the frame): of 310 real words, 2 are missing and about 15 are misread or out of place, several of them verse numbers. 84 extra word fragments from the cut-off facing page are mixed in between the lines.
+  - The other hard page (strong curve) is cleaner: of 251 words, about 9 are misread or misplaced, 7 missing and 7 extra, mostly verse numbers and verse endings out of order.
+  - Whether text like this is good enough to quiz on wasn't tested.
 - **Tesseract:**
   - With its default binarization, one threshold for the whole page, a shadow wipes out whole areas. On contents pages it found under 20% of the words.
   - Sauvola thresholding (`thresholding_method=2`, one line of setup) fixes that and halves its error, at no cost in time.
