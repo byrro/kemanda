@@ -135,6 +135,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Kemanda: session switch from a computer. Only senders holding DUMP (adb's shell) get through. -->
+        <receiver
+            android:name=".KemandaAdb"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+
         <receiver
             android:name="IPNReceiver"
             android:exported="true">

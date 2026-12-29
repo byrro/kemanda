@@ -66,3 +66,29 @@ func TestDistractionApp(t *testing.T) {
 		}
 	}
 }
+
+func TestYouTubeMusicAppOnly(t *testing.T) {
+	SetYouTubeMusicWeb(false)
+	defer SetYouTubeMusicWeb(true)
+	const chrome = "com.android.chrome"
+	for _, tt := range []struct {
+		name, app string
+		want      bool
+	}{
+		{"music.youtube.com", chrome, true},
+		{"rr1---sn-abc.googlevideo.com", chrome, true},
+		{"i.ytimg.com", chrome, true},
+		{"youtubei.googleapis.com", chrome, true},
+		{"accounts.youtube.com", chrome, false},
+		{"rr1---sn-abc.googlevideo.com", ytMusicApp, false},
+		{"youtubei.googleapis.com", ytMusicApp, false},
+		{"www.facebook.com", chrome, true},
+	} {
+		if got := siteBlocked(tt.name, tt.app); got != tt.want {
+			t.Errorf("app only: siteBlocked(%q, %q) = %v, want %v", tt.name, tt.app, got, tt.want)
+		}
+	}
+	if YouTubeMusicWeb() {
+		t.Error("YouTubeMusicWeb() = true after switching it off")
+	}
+}
