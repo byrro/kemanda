@@ -68,6 +68,27 @@ Android turns its backup service off when a device owner is set ("Backup Manager
 
 After that, the backup setting itself was still off. `bmgr enable true` turned it on, but `bmgr backupnow --all` failed with "Transport error" until the owner set up backup in Settings. **The real Kemanda must turn the backup service on at setup**, or hard-lock users silently lose their Google backups.
 
+### QR setup fails (A06, Android 17), 2026-12-29
+
+Before the QR test, with the lock fully on, `adb reboot recovery` worked, and so did the recovery-mode factory reset. That's the documented way out.
+
+QR payload: the signature checksum and the download link are in `build.sh`. The APK was a non-test-only build from the GitHub pre-release `hardlock-qr-test-1`, and the checksum and download were verified from the computer. The QR scan started setup, then loaded for about 20 minutes and ended with "Algo deu errado. Se tiver alguma dúvida, entre em contato com o administrador de TI" ("Something went wrong…").
+
+What the logs showed, after the owner finished setup without the lock:
+
+- On Android 17, the QR flow hands setup to Google's **Android Device Policy** (`com.google.android.apps.work.clouddpc`). Google Play services installs it as the device-policy-management role holder (`DevicePolicyManagementRoleHolderInstallActivity`), and it runs the provisioning (`PreProvisioningOrchestratorActivity`).
+- It ended in its own `TerminalProvisioningErrorActivity`, and ManagedProvisioning logged "Role holder returned result code 0".
+- **Kemanda Lock was never installed.** There was no install session and no developer-verification call for it, so Brazil's registration rule wasn't reached. Its detailed log had already rotated out.
+
+The likely cause is Google's DPC allowlist ([help page](https://support.google.com/work/android/answer/16694822)): "Only DPCs verified and approved by Android Enterprise are permitted to install apps during enterprise device enrollment provisioning". For custom DPCs it says to "ensure it has completed the Android verification process". Others report the same since about September 2026:
+
+- [TestDPC blocked during QR setup](https://github.com/googlesamples/android-testdpc/issues/283), the same generic "Something went wrong" screen after an "App blocked to protect your device" dialog.
+- [Custom DPCs failing on Samsung One UI 8 and Android 17](https://github.com/bokiko/acurast-onboarding-fixes/pull/5).
+
+The redirect on GitHub release links isn't fully ruled out.
+
+**Meaning for the product:** the QR route probably needs Android Enterprise approval, which a self-control app may not get. The computer route (`dpm set-device-owner`) works.
+
 ### Samsung's own ways around it (A06, from the computer, everything on)
 
 | Tried | Result |
