@@ -1,5 +1,7 @@
 # Reading text from book photos
 
+**Status: done (2026-12-29).** Decision (owner): book pages are read from the photos by an open vision model in the cloud, on Tinfoil or a similar provider. Readers that run on the phone were tested first and fall well short. Results, numbers and the setup for the real app are in [findings.md](findings.md).
+
 ## Why
 
 Paper books are turned into text once, from photos of the pages. The quality of that text decides the quality of the quizzes. Doing it on the phone is free and private. A cloud AI costs money but may read pages better.
@@ -25,7 +27,3 @@ Photograph 20 to 30 pages from two or three real books with the S24 FE. Compare 
 ## Done when
 
 A default approach (phone, cloud or mixed), backed by accuracy, time and cost numbers.
-
-## Results
-
-Local readers tested in [findings.md](findings.md): ML Kit is the default, with Tesseract (Sauvola thresholding) for an open-source build; Gemini Nano isn't available on the S24 FE. Cloud not tested yet.

@@ -37,7 +37,12 @@ The same limits Signal has:
 ## Questions
 
 1. Tinfoil's models: which open models are there, are they good enough for the mentor and for grading quizzes in Portuguese and English, and what does a user cost per month compared with a regular AI API?
+   - Reading book photos is answered in [book-photos](../book-photos/findings.md).
+     - All four of Tinfoil's vision models read Portuguese and English pages almost perfectly.
+     - A page costs $0.0004–0.001 and takes 2–5 s.
+     - Tinfoil charges only tokens for images sent in chat requests.
 2. Can Kemanda's server add its API key to a request while the content stays encrypted to the enclave? Is there an Android SDK that checks the attestation, or do we write that check ourselves?
+   - Leads from the book-photos work, not yet checked: Tinfoil's docs list a [Kotlin SDK](https://docs.tinfoil.sh/sdk/kotlin-sdk.md) that verifies the enclave, and a guide to [proxying encrypted requests through your backend](https://docs.tinfoil.sh/guides/proxy-server.md).
 3. Alternatives to Tinfoil, so we aren't tied to one company: other confidential AI providers, the open [OpenPcc](https://arxiv.org/html/2606.11145v1) design, or confidential GPU machines on Azure or Google Cloud.
 4. Sync: an existing end-to-end encrypted sync library for Android, or encrypted snapshots and change logs of our own? How do two devices share one time bank, and settle conflicts, without the server reading it?
 5. Recovery: a recovery key, a passkey, or a short PIN guarded by an enclave (as Signal does)? What does a non-technical user see?

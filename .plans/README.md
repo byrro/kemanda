@@ -37,7 +37,7 @@ You set commitments, and the app turns them into tasks. When you finish a task a
 
 Reading plans:
 
-- You add a book: an EPUB or PDF file, or photos of the pages if it's on paper. Photos are turned into text once and kept.
+- You add a book: an EPUB or PDF file, or photos of the pages if it's on paper. Photos are turned into text once by the AI, which reads them far better than the phone can, and kept.
 - The app splits the book into sections and builds a plan from your reading pace and target date: what to read today or this week.
 - After each section, the AI quizzes you on what you read. The questions come from the actual text and mix specific details with "explain it in your own words". The AI grades your answers, and a pass earns minutes.
 

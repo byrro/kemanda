@@ -2,7 +2,20 @@
 
 Tested on 2026-12-29 with the [prototype](../../../prototypes/book-photos/README.md). First the readers that run on the phone, then open models in the cloud through [Tinfoil](https://tinfoil.sh), whose models run in sealed enclaves (see [private backend](../private-backend/README.md)).
 
-## Recommendation
+## Decision
+
+The owner chose the cloud (2026-12-29): pages are read by an open vision model on Tinfoil, or a similar provider that runs open models.
+- The phone readers below are kept for reference. None is planned.
+- Reading plans need an AI for the quizzes anyway, so the same provider can read the pages.
+
+For the real app:
+- **Model:** DeepSeek V4.1 Flash, with Gemma 4 31B as the backup. Both can be swapped, since the prompt worked unchanged on all four models tested.
+- **Photos:** scale them to 1024 px on the long side, about 100 KB as JPEG.
+- **Request:** use the prompt in `prototypes/book-photos/eval/tinfoil_run.py`, at temperature 0 with the least reasoning the model allows.
+- **Flow:** read pages in the background, a few at a time, and retry slow or failed requests. Most pages take 2 to 5 s, but a few took up to 36 s.
+- **Keep the photo until its text is saved,** so a failed page can be read again.
+
+## Recommendation (before the decision)
 
 - **When the user has AI (Kemanda's hosted plan on Tinfoil, or their own key): read every page in the cloud.**
   - Use DeepSeek V4.1 Flash, with photos scaled to 1024 px on the long side.
