@@ -61,11 +61,12 @@ func (e *Engine) handleTCP(r *tcp.ForwarderRequest) {
 
 	f := &flow{proto: "tcp", src: src, dst: dst, start: time.Now()}
 	f.name = e.dns.latest(dst.Addr())
+	f.app = e.appFor(6, src, dst) // the app's socket is waiting for us, so this works
 	tlsPort := dst.Port() == 443
 
 	if !tlsPort {
 		// No site name will be visible: decide by the DNS answer for this IP.
-		if e.blocked(f.name) {
+		if e.refused(f.name, f.app) {
 			e.noteBlocked(f, "tcp/dns")
 			r.Complete(true)
 			return
@@ -124,7 +125,7 @@ func (e *Engine) handleTCP(r *tcp.ForwarderRequest) {
 		up.Close()
 		return
 	}
-	if e.blocked(f.name) || (sni == "" && !e.session.Load() && e.ipBlocked(dst.Addr())) {
+	if e.refused(f.name, f.app) || (sni == "" && !e.session.Load() && e.ipBlocked(dst.Addr(), f.app)) {
 		e.noteBlocked(f, "tcp/"+orDNS(f.how)) // before the reset, while the app's socket exists
 		ep.Abort()
 		up.Close()
@@ -153,8 +154,7 @@ func (e *Engine) noteEncDNS(proto string, src, dst netip.AddrPort, what string) 
 
 func (e *Engine) noteBlocked(f *flow, how string) {
 	e.stats.blocked.Add(1)
-	app := e.appFor(6, f.src, f.dst)
-	e.events.addOnce("tcp:"+f.name+app, "blocked %s %s (%s) app=%s", f.name, f.dst, how, app)
+	e.events.addOnce("tcp:"+f.name+f.app, "blocked %s %s (%s) app=%s", f.name, f.dst, how, f.app)
 }
 
 // acceptTCP completes the handshake with the app.
@@ -173,7 +173,6 @@ func (e *Engine) acceptTCP(r *tcp.ForwarderRequest) (tcpip.Endpoint, *gonet.TCPC
 // runTCP relays an allowed connection until either side closes, or until the
 // session ends and the flow is cut.
 func (e *Engine) runTCP(f *flow, ep tcpip.Endpoint, client *gonet.TCPConn, up net.Conn, hello []byte) {
-	f.app = e.appFor(6, f.src, f.dst)
 	f.kill = func() {
 		ep.Abort() // RST to the app
 		up.Close()

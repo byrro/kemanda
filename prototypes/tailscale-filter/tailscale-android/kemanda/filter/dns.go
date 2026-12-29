@@ -66,10 +66,17 @@ func (e *Engine) answerDNS(q []byte, src, dst netip.AddrPort, network string) []
 			e.stats.blockedEncDNS.Add(1)
 			e.events.addOnce("encdns:"+name, "blocked encrypted DNS lookup %s", name)
 			return dnsReply(h, qs, dnsmessage.RCodeNameError)
-		case e.blocked(name):
-			e.stats.blockedDNS.Add(1)
-			e.events.addOnce("dns:"+name, "blocked DNS %s", name)
-			return dnsReply(h, qs, dnsmessage.RCodeNameError)
+		case !e.session.Load() && siteName(name):
+			// Look up the app only for site names, to check exemptions.
+			// Distraction apps' own lookups are answered; their connections
+			// are refused instead.
+			app := e.dnsApp(src, dst, network)
+			if siteBlocked(name, app) {
+				e.stats.blockedDNS.Add(1)
+				e.events.addOnce("dns:"+name+app, "blocked DNS %s app=%s", name, app)
+				return dnsReply(h, qs, dnsmessage.RCodeNameError)
+			}
+			e.events.addOnce("exempt:"+name+app, "allowed DNS %s for exempt app=%s", name, app)
 		}
 	}
 	resp, err := e.upstreamDNS(q, src, dst, network)
@@ -88,6 +95,15 @@ func (e *Engine) answerDNS(q []byte, src, dst netip.AddrPort, network string) []
 	}
 	e.dns.record(resp)
 	return resp
+}
+
+// dnsApp looks up the app that sent a DNS query. Android's resolver hands its
+// sockets to the asking app, so this names the app, not the resolver.
+func (e *Engine) dnsApp(src, dst netip.AddrPort, network string) string {
+	if network == "tcp" {
+		return e.appFor(6, src, dst)
+	}
+	return e.appFor(17, src, dst)
 }
 
 // upstreamDNS asks Tailscale's resolver for queries to 100.100.100.100, and

@@ -70,12 +70,12 @@ class KemandaActivity : Activity() {
     root.addView(
         TextView(this).apply {
           text =
-              "YouTube is blocked in every app and browser unless a session is on. " +
+              "YouTube and Facebook are blocked in every app and browser unless a session is on. " +
                   "Connect in the Tailscale screen first; the filter runs while the VPN is on."
         })
     session =
         Switch(this).apply {
-          text = "YouTube session"
+          text = "Session (YouTube and Facebook)"
           textSize = 18f
           setPadding(0, pad, 0, pad)
           setOnCheckedChangeListener { _, on -> Libtailscale.setFilterSession(on) }

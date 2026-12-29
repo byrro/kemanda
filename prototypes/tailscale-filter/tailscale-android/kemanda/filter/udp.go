@@ -25,6 +25,10 @@ func (e *Engine) handleUDP(r *udp.ForwarderRequest) bool {
 	id := r.ID()
 	src := addrPort(id.RemoteAddress, id.RemotePort)
 	dst := addrPort(id.LocalAddress, id.LocalPort)
+	app := ""
+	if dst.Port() != 53 {
+		app = e.appFor(17, src, dst)
+	}
 
 	switch dst.Port() {
 	case 853: // DNS over QUIC would hide lookups.
@@ -37,7 +41,7 @@ func (e *Engine) handleUDP(r *udp.ForwarderRequest) bool {
 			e.noteEncDNS("udp", src, dst, "DNS over HTTP/3")
 			return false
 		}
-		if !e.session.Load() && e.ipBlocked(dst.Addr()) {
+		if !e.session.Load() && e.ipBlocked(dst.Addr(), app) {
 			e.stats.blockedQUIC.Add(1)
 			return false
 		}
@@ -52,6 +56,12 @@ func (e *Engine) handleUDP(r *udp.ForwarderRequest) bool {
 		}
 	}
 
+	if !e.session.Load() && distractionApp(app) {
+		// A distraction's own app: refused whatever the server.
+		e.stats.blockedQUIC.Add(1)
+		return false
+	}
+
 	var wq waiter.Queue
 	ep, err := r.CreateEndpoint(&wq)
 	if err != nil {
@@ -61,13 +71,13 @@ func (e *Engine) handleUDP(r *udp.ForwarderRequest) bool {
 	if dst.Port() == 53 {
 		go e.serveDNS(c, src, dst)
 	} else {
-		go e.relayUDP(c, src, dst)
+		go e.relayUDP(c, src, dst, app)
 	}
 	return true
 }
 
 // relayUDP forwards one UDP association between the app and the internet.
-func (e *Engine) relayUDP(c *gonet.UDPConn, src, dst netip.AddrPort) {
+func (e *Engine) relayUDP(c *gonet.UDPConn, src, dst netip.AddrPort, app string) {
 	ctx, cancel := context.WithTimeout(e.ctx, dialTimeout)
 	up, err := e.dial(ctx, "udp", dst)
 	cancel()
@@ -77,7 +87,7 @@ func (e *Engine) relayUDP(c *gonet.UDPConn, src, dst netip.AddrPort) {
 		return
 	}
 	f := &flow{proto: "udp", src: src, dst: dst, start: time.Now(), name: e.dns.latest(dst.Addr())}
-	f.app = e.appFor(17, src, dst)
+	f.app = app
 	var once sync.Once
 	closeAll := func() { once.Do(func() { c.Close(); up.Close() }) }
 	f.kill = closeAll

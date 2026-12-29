@@ -7,15 +7,14 @@
 // checks the site, then forwards allowed connections to the internet (or
 // through Tailscale when an exit node is on).
 //
-// The rule is hardcoded for the prototype: YouTube is blocked unless a
-// session is active.
+// The rules are hardcoded for the prototype (rules.go): YouTube and Facebook
+// are blocked unless a session is active.
 package filter
 
 import (
 	"context"
 	"net"
 	"net/netip"
-	"strings"
 	"sync/atomic"
 	"time"
 
@@ -41,19 +40,6 @@ type Config struct {
 	DNS       *dns.Manager   // Tailscale's resolver, answers 100.100.100.100
 	Netstack  *netstack.Impl // Tailscale's network stack, for exit nodes
 	AppLookup AppLookup
-}
-
-// blockedDomains is the prototype's hardcoded distraction: YouTube.
-var blockedDomains = []string{
-	"youtube.com",
-	"youtu.be",
-	"youtube-nocookie.com",
-	"youtubekids.com",
-	"googlevideo.com",
-	"ytimg.com",
-	"youtubei.googleapis.com",
-	"youtube.googleapis.com",
-	"yt3.ggpht.com",
 }
 
 var (
@@ -146,8 +132,8 @@ func privateBits(p netip.Prefix) bool {
 	return p.Bits() >= 7
 }
 
-// SetSession turns the YouTube session on or off. Turning it off cuts every
-// open connection to a blocked site.
+// SetSession turns the session on or off. Turning it off cuts every open
+// connection that would now be refused.
 func (e *Engine) SetSession(on bool) {
 	was := e.session.Swap(on)
 	if was == on {
@@ -157,7 +143,10 @@ func (e *Engine) SetSession(on bool) {
 		e.events.add("session started")
 		return
 	}
-	n := e.flows.closeMatching(func(f *flow) bool { return isBlockedName(f.name) || e.ipBlocked(f.dst.Addr()) })
+	n := e.flows.closeMatching(func(f *flow) bool {
+		return distractionApp(f.app) || siteBlocked(f.name, f.app) ||
+			(f.how != "sni" && e.ipBlocked(f.dst.Addr(), f.app))
+	})
 	e.stats.killed.Add(int64(n))
 	e.events.add("session ended: cut %d connections", n)
 }
@@ -165,32 +154,22 @@ func (e *Engine) SetSession(on bool) {
 // Session reports whether a session is active.
 func (e *Engine) Session() bool { return e.session.Load() }
 
-// isBlockedName reports whether name belongs to the hardcoded distraction.
-func isBlockedName(name string) bool {
-	if name == "" {
+// refused reports whether app may not reach name right now. app is "" if
+// unknown.
+func (e *Engine) refused(name, app string) bool {
+	if e.session.Load() {
 		return false
 	}
-	name = strings.TrimSuffix(strings.ToLower(name), ".")
-	for _, d := range blockedDomains {
-		if name == d || strings.HasSuffix(name, "."+d) {
-			return true
-		}
-	}
-	return false
+	return distractionApp(app) || siteBlocked(name, app)
 }
 
-// blocked reports whether a connection to name should be refused right now.
-func (e *Engine) blocked(name string) bool {
-	return !e.session.Load() && isBlockedName(name)
-}
-
-// ipBlocked reports whether any recent DNS answer tied ip to a blocked name.
-// It's used where no site name is visible (QUIC, plain TCP), so it errs on the
-// side of blocking: for QUIC that only forces a fallback to TCP, where the
-// TLS site name decides.
-func (e *Engine) ipBlocked(ip netip.Addr) bool {
+// ipBlocked reports whether any recent DNS answer tied ip to a site app may
+// not reach. It's used where no site name is visible (QUIC, plain TCP), so it
+// errs on the side of blocking: for QUIC that only forces a fallback to TCP,
+// where the TLS site name decides.
+func (e *Engine) ipBlocked(ip netip.Addr, app string) bool {
 	for _, n := range e.dns.names(ip) {
-		if isBlockedName(n) {
+		if siteBlocked(n, app) {
 			return true
 		}
 	}
