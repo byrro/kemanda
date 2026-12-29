@@ -21,3 +21,5 @@
 /prototypes/book-photos/app/build/
 /prototypes/book-photos/app/local.properties
 /prototypes/book-photos/eval/__pycache__/
+# Local secrets (API keys)
+.env

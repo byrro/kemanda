@@ -1,25 +1,37 @@
 # Reading text from book photos: findings
 
-Tested on 2026-12-29 with the [prototype](../../../prototypes/book-photos/README.md). Only readers that run on the phone were tested: the owner chose to try local options before any cloud AI.
+Tested on 2026-12-29 with the [prototype](../../../prototypes/book-photos/README.md). First the readers that run on the phone, then open models in the cloud through [Tinfoil](https://tinfoil.sh), whose models run in sealed enclaves (see [private backend](../private-backend/README.md)).
 
 ## Recommendation
 
-- **Default: ML Kit text recognition, on the phone.**
+- **When the user has AI (Kemanda's hosted plan on Tinfoil, or their own key): read every page in the cloud.**
+  - Use DeepSeek V4.1 Flash, with photos scaled to 1024 px on the long side.
+  - Results:
+    - 99% of the words, and 0.4–0.7% wrong characters, most of them margin verse numbers it leaves out. ML Kit gets 96% and 9%.
+    - It ignores the facing page and the running header by itself.
+    - About 2 s per page, $0.0007 per page (about $0.20 for a 300-page book).
+  - Backup: Gemma 4 31B, which is a little less exact (1–2% wrong characters) and costs $0.0004 per page.
+  - With 6 pages in flight at once, 12 pages took 8.5–19 s, so a 300-page book takes about 4–8 minutes.
+- **Phone only, without AI: ML Kit text recognition, on the phone.**
   - It found 96% of the words on real photos, including curved pages, shadows and pen underlines.
   - It takes 0.3 s per page on the S24 FE, works offline, costs nothing, and adds about 13 MB to the app.
   - It's closed source and sends usage stats to Google (not the text or photos). The privacy note has to say so.
+  - It can also give an instant check while the user takes the photos, even when the cloud reads the final text.
 - **Open-source build (F-Droid): Tesseract with local thresholding ("Sauvola"), `tessdata_fast` language files.**
+  - It's the phone-only reader in that build.
   - On flat, evenly lit pages it's as good as ML Kit. On curved pages it loses a lot.
   - It takes about 1.3 s per page and adds about 8 MB plus 2 to 4 MB per language, which can be downloaded only for the languages the user reads.
-- **In both builds, ask for a retake when the reader isn't confident.**
+- **On the phone, ask for a retake when the reader isn't confident.**
   - The readers' own confidence tracks their errors well (rank correlation −0.63 to −0.93 for ML Kit and Tesseract).
   - A page below a threshold gets "This page is hard to read. Flatten it and try again." That fixes the cause (curve, shadow, fingers, the facing page) instead of guessing at the text.
+- **Mixed (phone first, cloud only for unclear pages): not worth it when the cloud is available.**
+  - Sending ML Kit's low-confidence pages (3–4 of 9) to the cloud gave 2.7–4.5% wrong characters, against 0.6% for all-cloud.
+  - All-cloud costs only about $0.20 per book.
 - **Gemini Nano: skip.** It isn't available on the S24 FE, and Google's list of supported phones is short.
 - **PaddleOCR: not worth it for now.**
   - It's only slightly better than Tesseract with Sauvola, and worse than ML Kit.
   - Its runtime adds about 50 MB.
   - It drops lines on curved and underlined pages.
-- **A cloud reader stays an option** for later, for users who already pick an AI provider for the quizzes. Not tested yet.
 
 ## Test set
 
@@ -104,7 +116,74 @@ Median over the 12 photos. The S24 FE was plugged in and not hot (thermal status
 
 ## Cost
 
-All local options are free per page.
+All local options are free per page. Cloud costs are in the Tinfoil section below.
+
+## Cloud: open models on Tinfoil
+
+- **Setup:**
+  - The same 12 photos were sent to each of Tinfoil's four vision models through its Python SDK, which checks the enclave once when the client starts (about 1.4 s).
+  - One prompt for all models: transcribe the page as printed, leave out the running header and page number, ignore any other page at the edge, output only the text.
+  - Temperature 0, and the least reasoning each model allows: `reasoning_effort` "none", or "low" for Kimi, which always reasons.
+  - Photos scaled to 2048 px on the long side (about 380 KB as JPEG), then to 1024 px (about 100 KB).
+  - Three passes of 12 photos per model, one request at a time, plus a fourth pass with 6 in flight at once. 181 requests in all, costing about $1.01 in tokens.
+  - `eval/tinfoil_run.py` holds the script.
+- **No sign of the $0.05 "Doc Upload" fee on image requests.** With it, the 181 requests would have cost about $10.06, more than the $10 of credit, and none failed. The dashboard balance should confirm it: about $9 left.
+
+### Accuracy
+
+Same scoring as above, 10 transcribed pages.
+
+| Model | CER | WER | Words found |
+|---|---|---|---|
+| DeepSeek V4.1 Flash, 2048 px | 0.4–0.6% | 0.6–0.9% | 99.3–99.5% |
+| DeepSeek V4.1 Flash, 1024 px | 0.7% | 1.1% | 99.1% |
+| Kimi K3.1 Pro, 2048 px | 0.5–0.6% | 0.7–0.8% | 99.4% |
+| Kimi K3.1 Pro, 1024 px | 0.5% | 0.8% | 99.2% |
+| Inkling 2 Small, 2048 px | 0.7–0.8% | 1.4–2.0% | 98.8–99.1% |
+| Inkling 2 Small, 1024 px | 1.7% | 2.4% | 98.0% |
+| Gemma 4 31B, 2048 px | 1.6–1.9% | 2.6–3.0% | 98.8% |
+| Gemma 4 31B, 1024 px | 1.1% | 1.9% | 98.8% |
+| ML Kit, on the phone (for comparison) | 9.2% | 14.9% | 96.0% |
+
+- All four ignored the facing page, the thumb and the show-through, and dropped the running header and page number as asked.
+- **Worst page:** DeepSeek and Kimi never went above 2.7% CER, and their worst was the curved page with the thumb and the facing page. Gemma (any size) and Inkling (at 1024 px) reached 6–9% on one contents page, mostly from order and a kept header.
+- **DeepSeek:** what's left is the verse line numbers in the margin, which it leaves out (they're in the hand transcription, and leaving them out is better for quizzes), plus one or two accents.
+- **Gemma 4:**
+  - It sometimes keeps a "CONTENTS" header.
+  - It misread a few words on the curved Portuguese page.
+  - Its image always costs 356 tokens, whatever the photo size (Gemma's default image budget; Tinfoil documents no way to raise it). So 1024 px loses nothing.
+
+### Time per page and cost
+
+Whole request, from sending the photo to the last word, measured from this computer. Medians over 12 photos, one request at a time.
+
+| Model | 2048 px | 1024 px | Cost per page (2048 / 1024 px) |
+|---|---|---|---|
+| Inkling 2 Small | 2.6 s | 3.0 s | $0.0007 / $0.0004 |
+| DeepSeek V4.1 Flash | 3.1–3.2 s | 2.0 s | $0.0011 / $0.0007 |
+| Gemma 4 31B | 4.4–4.9 s | 2.5 s | $0.0004 / $0.0004 |
+| Kimi K3.1 Pro | 7.1–9.4 s | 7.1 s | $0.027 / $0.022 |
+
+- **First word arrives:** 1.3–2.8 s after sending (medians).
+- **Slow outliers:** the first pass had a few: up to 36 s (DeepSeek), 26 s (Kimi) and 23 s (Gemma). Later one-at-a-time passes stayed under 14 s. Likely cold starts or queueing, so the app should run pages in the background and retry slow ones, not make the user wait on each.
+- **Several at once (6 in flight, 2048 px):** 12 pages in 8.5 s (Inkling), 10 s (Gemma) and 19 s (DeepSeek, with one slow request of 16.5 s). That's 0.6–1.4 pages per second, or about 4–8 minutes for a 300-page book.
+- **Tokens per page:**
+  - Output: about 280–320 for the transcription.
+  - Image, at 2048 / 1024 px: Gemma 356 / 356, DeepSeek 1,075 / 410, Inkling 1,346 / 410, Kimi 2,694 / 807.
+  - Kimi also spends about 450 tokens reasoning even on "low", which is most of its cost.
+- **Per 300-page book:** Gemma about $0.13, Inkling at 1024 px about $0.13, DeepSeek at 1024 px about $0.21, Kimi about $6.6–8.
+
+### Models
+
+| Model | Notes |
+|---|---|
+| DeepSeek V4.1 Flash | Most exact of the cheap ones, fast at 1024 px. Some slow outliers |
+| Gemma 4 31B | Cheapest, steady, slightly less exact. Small enough to also run on a user's own computer |
+| Inkling 2 Small | Fastest at 2048 px, but Tinfoil marks it experimental: "can be deprecated at any time with minimal notice" |
+| Kimi K3.1 Pro | As exact as DeepSeek, but 25–60× the price and the slowest, because it always reasons |
+
+The prompt in `eval/tinfoil_run.py` worked unchanged for all four, in Portuguese and English.
+
 
 ## Licenses and open source
 
@@ -164,7 +243,10 @@ The prototype's `NanoEngine.kt` has the whole flow, behind `--ez nanodownload tr
   - Rule: Tesseract first, then PaddleOCR only for pages where Tesseract's confidence is under 0.85.
   - Result: 13.5% CER against 20% for Tesseract alone. That's still behind ML Kit's 9%, and it ships both engines.
 - **Better use of the confidence:** ask the user to retake the page (see Recommendation).
-- **Cloud fallback:** sending only low-confidence pages to a cloud reader is still the natural "mixed" option. It wasn't tested, since the owner chose local options first.
+- **Cloud fallback for unclear pages:** ML Kit first, then DeepSeek V4.1 Flash only for pages under ML Kit's confidence threshold.
+  - Threshold 0.85: 3 of 9 pages go to the cloud, 4.5% CER.
+  - Threshold 0.86: 4 of 9 pages, 2.7% CER.
+  - All-cloud gets 0.6% for about $0.20 a book, so the mixed approach only makes sense where cloud use is limited.
 
 ## Open questions and next steps
 
@@ -173,4 +255,5 @@ The prototype's `NanoEngine.kt` has the whole flow, behind `--ez nanodownload tr
   - Options: a crop screen in Kemanda's camera, or ML Kit's document scanner (closed source, needs Play services).
 - Retake threshold: pick it from more photos. On this set, ML Kit pages under 0.85 and Tesseract pages under 0.85–0.9 were the bad ones.
 - More photos would firm up the numbers: about 20 more pages, including footnotes and two columns.
-- Cloud reader: test it when the provider settings exist, mainly for the hard pages.
+- Cloud: measure from the phone on mobile data. Uploading 100 KB per page at 1024 px should add little.
+- Cloud: check whether Gemma 4's image budget can be raised through Tinfoil, and whether that brings it level with DeepSeek.

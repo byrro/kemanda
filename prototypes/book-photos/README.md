@@ -46,6 +46,7 @@ $V/bin/python -I eval/score.py ~/kemanda-data/book-photos/truth ~/kemanda-data/b
 ```
 
 - `eval/split_truth.py` turns the owner's `transcribed.md` into one truth file per photo and copies the photos with a language prefix.
+- `eval/tinfoil_run.py` sends the photos to a Tinfoil vision model and records text, time to first word, total time, tokens and cost. It needs `TINFOIL_API_KEY` in the environment (`set -a; . ../../.env; set +a`) and `uv pip install 'tinfoil[openai]'` in the venv.
 - `eval/rapid_check.py` runs the same PaddleOCR models through RapidOCR, the reference Python pipeline, on the computer, to check the Kotlin port.
 - `eval/make_samples.py` renders fake page photos with known text, to check the harness without real photos.
 
