@@ -56,9 +56,9 @@ Other tasks, such as doing the dishes, cleaning a room, working out, or cycling 
 ### Two lock strengths
 
 - Soft lock: a normal install from an app store. It blocks apps and sites like other blockers do, and like them it can be removed.
-- Hard lock: uses Android's "device owner" mode, the feature companies use to manage work phones. It's switched on once, on a freshly reset phone, by scanning a QR code on the first setup screen (or from a computer with adb). After that, the app can't be uninstalled or disabled, and it can block safe mode, reset from settings, developer options, and turning its VPN off. The only way out is a full wipe from recovery mode, which erases the phone.
+- Hard lock: uses Android's "device owner" mode, the feature companies use to manage work phones. It's switched on once from a computer, over a USB cable or wireless debugging. There's no wipe: the phone's accounts are removed for a moment and added back afterwards. After that, the app can't be uninstalled or disabled, and it can block safe mode, reset from settings, developer options, and turning its VPN off. The only way out is a full wipe from recovery mode, which erases the phone.
 
-The hard lock works on regular Android, so banking apps and Google apps (Maps, Gmail, Calendar) keep working. No custom system or root is needed.
+The hard lock works on regular Android, so banking apps and Google apps (Maps, Gmail, Calendar) keep working. No custom system or root is needed. A prototype confirmed this on a real phone, and the lock survived an Android upgrade ([research](research/hard-lock/findings.md)). Android turns Google backup off on phones with a device owner, so Kemanda turns it back on.
 
 ### How blocking works
 
@@ -116,8 +116,8 @@ Known weak spots:
 ## Distribution
 
 - App stores give the soft lock. Google Play requires apps that run a VPN to explain why, so expect some back-and-forth in review.
-- The hard lock is installed by scanning a QR code during setup. Android downloads the app from a link (for example a GitHub release) and makes it the device owner. No computer is needed, so a phone shop could do the setup for customers.
-- Since September 30, 2026, phones in Brazil, Indonesia, Singapore and Thailand only install apps from outside the verified stores if the developer is registered with Google, and this reaches every country in 2027. The project needs to register so that APK and QR installs work.
+- The hard lock is installed from a computer: it installs Kemanda and makes it the device owner, with no wipe. Google's QR setup on a freshly reset phone isn't an option. It only accepts device-management apps approved by Android Enterprise, and it refused Kemanda ([research](research/hard-lock/findings.md)).
+- Since September 30, 2026, phones in Brazil, Indonesia, Singapore and Thailand only install apps from outside the verified stores if the developer is registered with Google, and this reaches every country in 2027. Installs from a computer don't need it, but APK downloads and updates on the phone do, so the project needs to register.
 
 ## Open source
 

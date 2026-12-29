@@ -1,5 +1,15 @@
 # Hard lock: findings
 
+## Conclusion (closed 2026-12-29)
+
+- **The hard lock works on a real Samsung phone**, set up from a computer over USB or wireless debugging. There's no wipe; the phone's accounts are removed for a moment. Everyday apps keep working, every restriction held, and it survived an Android 16 to 17 upgrade.
+- **QR setup on a freshly reset phone isn't possible for Kemanda.** On Android 17, Google's Android Device Policy runs QR setup and refused it before installing anything, likely because of Google's allowlist of approved device-management apps. The computer route is less work for the user anyway, since nothing is wiped.
+- **Requirements for the real app:**
+  - Turn Google backup back on (`setBackupServiceEnabled`).
+  - Write a general message for the blocked dialog, since one message serves every block.
+  - Keep its own way out working without a network.
+- **Not tested:** a setup that needs no computer, with the phone sending the command to itself over its own wireless debugging, like Shizuku. If it works, users wouldn't need a computer.
+
 ## Plan
 
 The test phone is the owner's spare Galaxy A06 5G (Android 16, maybe 17 later), not the daily S24 FE. It can be wiped freely, so no accounts have to be removed from the daily phone. The spare S20 FE (Android 13, last patch Oct 2025) is a fallback, for example for tap-to-pay if the A06 has no NFC.
@@ -7,7 +17,7 @@ The test phone is the owner's spare Galaxy A06 5G (Android 16, maybe 17 later), 
 1. **Prototype** ([prototypes/hard-lock](../../../prototypes/hard-lock/README.md)): "Kemanda Lock", a minimal device owner app with one switch per restriction, app pausing and three ways out. It locks the Tailscale filter prototype as the always-on VPN. **Done.**
 2. **Emulator, Android 17:** every restriction, each tried from the shell and the Settings screens. **Done 2026-12-28**, results below.
 3. **A06 from a computer (no QR):** factory reset, skip all accounts, `dpm set-device-owner`, then add the Google and Samsung accounts. Everyday apps for a few days, and each restriction tried from the phone itself, including Samsung's own ways around it (checklist below). Then upgrade to Android 17 with the lock on (question 6).
-4. **A06 by QR:** reset again, QR setup, restore from Google backup, and the Brazil registration check. Probably needs a build that isn't test-only (Android normally refuses test-only APKs outside adb; to confirm) and the APK at a public link, which needs the owner's OK.
+4. **A06 by QR:** reset again, QR setup, restore from Google backup, and the Brazil registration check. Probably needs a build that isn't test-only (Android normally refuses test-only APKs outside adb; to confirm) and the APK at a public link, which needs the owner's OK. **Done 2026-12-29: blocked by Google** (below). The test pre-release was deleted afterwards.
 
 ## Emulator results (Android 17, x86_64), 2026-12-28
 
