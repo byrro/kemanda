@@ -127,7 +127,7 @@ All local options are free per page. Cloud costs are in the Tinfoil section belo
   - Photos scaled to 2048 px on the long side (about 380 KB as JPEG), then to 1024 px (about 100 KB).
   - Three passes of 12 photos per model, one request at a time, plus a fourth pass with 6 in flight at once. 181 requests in all, costing about $1.01 in tokens.
   - `eval/tinfoil_run.py` holds the script.
-- **No sign of the $0.05 "Doc Upload" fee on image requests.** With it, the 181 requests would have cost about $10.06, more than the $10 of credit, and none failed. The dashboard balance should confirm it: about $9 left.
+- **The $0.05 "Doc Upload" fee doesn't apply to images sent in chat requests.** The balance went from $10.00 to $8.99, the same as the $1.01 the token counts add up to. With the fee, the 181 requests would have cost about $10.06.
 
 ### Accuracy
 
