@@ -65,6 +65,10 @@ The hard lock works on regular Android, so banking apps and Google apps (Maps, G
 - Apps: the hard lock pauses them, so they can't even open. In the soft lock, Kemanda notices when one comes to the front and covers it with its own screen. It knows which app is open, not what's on the screen. The VPN filter below also cuts their connection.
 - Sites: a VPN filter that runs on the phone, with no server involved, sees which sites every app and browser connects to and blocks the ones outside a session. It covers every browser and the browsers built into other apps, nothing reads your screen, and you can use any browser you like.
 - Some browsers look up sites through their own encrypted service, which would slip past the filter, so the filter blocks those services.
+- Edge cases ([research](research/blocking-edge-cases/findings.md)):
+  - "Sign in with Google" always works. "Sign in with Facebook" needs a short Facebook session, because Facebook's sign-in page is on the same site as its feed. Stopping early gives the minutes back.
+  - YouTube videos embedded in other sites and apps are blocked outside a YouTube session.
+  - YouTube Music isn't a distraction by default. Its app keeps working while YouTube is blocked. Its site follows YouTube's sessions, so a YouTube video in a browser stops when the session ends.
 - With the hard lock, the VPN is always on and can't be turned off or changed. If it stops, the phone has no internet.
 
 Tailscale built in (a must-have):

@@ -4,7 +4,7 @@ A throwaway app for the [tailscale-filter](../../.plans/research/tailscale-filte
 
 - All traffic goes through the VPN.
 - Tailnet traffic goes to Tailscale unchanged.
-- Everything else goes through Kemanda's filter. YouTube is blocked unless the "YouTube session" switch is on.
+- Everything else goes through Kemanda's filter. YouTube and Facebook are blocked unless the session switch is on (see [below](#blocking-edge-cases-2026-12-29)).
 
 The design is in [findings.md](../../.plans/research/tailscale-filter/findings.md).
 
@@ -13,8 +13,10 @@ The design is in [findings.md](../../.plans/research/tailscale-filter/findings.m
 - `tailscale-android/`: [tailscale/tailscale-android](https://github.com/tailscale/tailscale-android) at `e2465cc` (BSD-3). It was imported unmodified in commit `9514fb0`, so `git diff 9514fb0 -- tailscale-android` shows exactly what Kemanda changes.
   - `kemanda/filter/` (new, Go): the splitter, the gVisor forwarder, DNS and TLS site-name checks, the connection list and the session switch.
     - `encdns.go`: the encrypted DNS blocks, Firefox's canary and the ECH stripping (see [below](#encrypted-dns-2026-12-26)).
+    - `rules.go`: the distractions, each blocked by app and by site (see [below](#blocking-edge-cases-2026-12-29)).
   - `libtailscale/kemanda.go` (new): wires the filter in and exports the switch to Kotlin.
   - `KemandaActivity.kt` (new): the "Kemanda filter" screen with the switch, live counters and buttons to start or stop the VPN and send a report.
+  - `KemandaAdb.kt` (new): turns the session on or off from adb without bringing a screen to the front: `adb shell am broadcast -n dev.kemanda.tsfilter/com.tailscale.ipn.KemandaAdb --ez session false`. Only adb's shell can send it.
 - `build.sh`: builds the APK in `~/.cache/kemanda/` (outside Dropbox).
 - `serve.py`: serves the APK over the tailnet and saves the reports the app sends.
 - `testtool/`: `ktest`, a command-line client for checking blocking, speed, connection cuts and single DNS lookups (`ktest -dns 100.100.100.100 dns crypto.cloudflare.com HTTPS`) from `adb shell`.
@@ -27,12 +29,13 @@ The design is in [findings.md](../../.plans/research/tailscale-filter/findings.m
   - `interfaces.go`: one new callback, which app owns a connection.
   - `App.kt`: that callback, plus one per-socket debug log removed.
   - Manifest, Gradle and strings: own app ID and name, so it installs next to the official app.
-- New code: about 1,550 lines in the filter (1,170 at first, plus 370 for encrypted DNS), 80 lines of glue and 190 lines for the screen.
+- New code: about 1,750 lines in the filter (1,170 at first, plus 370 for encrypted DNS and 200 for the edge-case rules, half of it tests), 80 lines of glue, 190 lines for the screen and 25 for the adb switch. The manifest gained the adb receiver.
 
 ## Build
 
 ```
 ./build.sh            # Go library and app, for the phone (arm64) and the emulator (x86_64)
+KEMANDA_TARGETS=android/arm64 ./build.sh   # phone only, half the size (50 MB)
 ./build.sh kotlin     # app only, reusing the last Go library
 ./build.sh go-check   # compile the Go code for Android only
 ```
@@ -109,6 +112,33 @@ Added for the [encrypted-dns item](../../.plans/research/encrypted-dns/README.md
 - The emulator's network fakes IPv6 connections, then resets them. To act like an IPv4-only network: `adb root`, then `adb shell sysctl -w net.ipv6.conf.wlan0.disable_ipv6=1`, and the same for `eth0`.
 - `adb root` drops `adb reverse`, so run `adb reverse tcp:8085 tcp:8085` again for Headscale.
 - Chromium browsers save the secure DNS choice only when you leave the settings screen. Force-stopping the browser on that screen loses it.
+
+## Blocking edge cases (2026-12-29)
+
+Added for the [blocking edge cases item](../../.plans/research/blocking-edge-cases/README.md). Full results and reasoning in its [findings](../../.plans/research/blocking-edge-cases/findings.md).
+
+**What changed:**
+
+- The rules moved to `rules.go`. Each distraction (YouTube, Facebook) has its own apps, its sites, names under them that stay open, and apps exempt from the sites.
+- A distraction's own apps are refused every connection outside a session, whatever the server, like the real app's soft lock.
+- Facebook's sites are only the names people browse (www.facebook.com, m.facebook.com…), so Messenger, Instagram and the Facebook SDK keep its API.
+- `accounts.youtube.com` stays open for Google's sign-in. The YouTube Music app is exempt from YouTube's sites. music.youtube.com follows the session.
+- The filter looks up the asking app for DNS lookups of site names. Lookups from Kemanda itself are trusted: they're Tailscale forwarding an app's lookup that was already checked.
+- One switch, "Session (YouTube and Facebook)", covers both. The adb receiver above sets it.
+
+**Results (session off):**
+
+| Check | Emulator | Phone |
+|---|---|---|
+| YouTube, Facebook sites | Blocked | Blocked |
+| YouTube, Facebook apps | YouTube: "You're offline" | Both blocked by app |
+| YouTube embeds | Grey broken box | (not tested) |
+| Google sign-in page | Loads | Account chooser loads |
+| Facebook sign-in page | Blocked | Blocked. Loads with the session on. |
+| YouTube Music app | Needs an account | Plays music |
+| music.youtube.com | Blocked | (not tested) |
+| Instagram, WhatsApp | (not installed) | Work |
+| Video in Chrome when a session ends | Stalls about a minute later | (not tested) |
 
 ## Phone test (owner)
 

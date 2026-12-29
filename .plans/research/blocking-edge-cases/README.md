@@ -1,5 +1,12 @@
 # Blocking edge cases
 
+**Status: done (2026-12-29).** Results in [findings](findings.md).
+
+- Sign in with Google works. Sign in with Facebook needs a short Facebook session (owner's call): its sign-in page is on the same site as the feed.
+- YouTube embeds are blocked outside a session.
+- The YouTube Music app keeps working. music.youtube.com follows YouTube's sessions (owner's call), so a browser video stops when a session ends.
+- No way around the block that matters: YouTube Music refuses non-music videos itself.
+
 ## Why
 
 Blocking a distraction's sites can reach into other apps and sites that use them. Three cases are left over from [Shared servers](../shared-domains/README.md). Each needs a product answer (should it work outside a session?) and a check that the filter does what we decide.
