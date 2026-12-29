@@ -8,7 +8,8 @@ Device tests run on the owner's Samsung Galaxy S24 FE, on Android 17. The spare 
 
 - [Tailscale and the filter in one VPN](tailscale-filter/README.md): the prototype that decides the architecture. **Done 2026-12-26: it works.** Battery and speed are still to measure in the real app.
 - [Blocking apps in the soft lock](soft-lock-apps/README.md): covering distractions and games as they open, including new installs. **Done 2026-12-27: it works.** Covered in under a second, about 24 CPU-seconds per screen-on hour. Samsung's battery saver and the A06 are still to check in the real app.
-- [Shared servers](shared-domains/README.md): block Instagram without breaking WhatsApp, YouTube without breaking Google.
+- [Shared servers](shared-domains/README.md): block Instagram without breaking WhatsApp, YouTube without breaking Google. **Closed, not done (2026-12-28):** apps are blocked by which app they are, not by server, so it isn't needed as research. The known-distractions list moves to building the real app.
+- [Blocking edge cases](blocking-edge-cases/README.md): "Sign in with Facebook" inside other apps, YouTube videos embedded in other sites, and YouTube Music.
 - [Encrypted DNS](encrypted-dns/README.md): browsers and Private DNS can't route around the filter. Small item. **Done 2026-12-27 (emulator and phone): nothing gets through, and forcing a provider fails closed.**
 - [Hard lock on a real phone](hard-lock/README.md): everyday apps keep working with Kemanda as device owner. **Emulator done 2026-12-28:** every restriction holds and both ways out work. Next: the A06.
 - [Reading text from book photos](book-photos/README.md): on the phone vs with a cloud AI.

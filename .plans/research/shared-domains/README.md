@@ -1,5 +1,13 @@
 # Shared servers
 
+**Status: closed, not done (2026-12-28).** Not needed as research:
+
+- Apps are blocked by which app they are, never by the servers they use. The hard lock pauses them, and the soft lock covers them and cuts that app's connections. So Instagram and WhatsApp sharing Meta's servers never comes into play.
+- Only site rules (instagram.com, youtube.com) work by name, and those names are separate from WhatsApp's and Google's.
+- The known-distractions list (package names plus main sites) is work for building the real app, not research.
+- One beta check stays: a day with every distraction blocked while using WhatsApp and Google normally.
+- The remaining edge cases moved to [Blocking edge cases](../blocking-edge-cases/README.md).
+
 ## Why
 
 Big companies serve several apps from the same servers. Blocking Instagram by its servers could break WhatsApp, and blocking YouTube could break Google search, Maps or Drive. Essentials must never break.
