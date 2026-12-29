@@ -29,7 +29,7 @@ The design is in [findings.md](../../.plans/research/tailscale-filter/findings.m
   - `interfaces.go`: one new callback, which app owns a connection.
   - `App.kt`: that callback, plus one per-socket debug log removed.
   - Manifest, Gradle and strings: own app ID and name, so it installs next to the official app.
-- New code: about 1,750 lines in the filter (1,170 at first, plus 370 for encrypted DNS and 200 for the edge-case rules, half of it tests), 80 lines of glue, 190 lines for the screen and 25 for the adb switch. The manifest gained the adb receiver.
+- New code: about 1,760 lines in the filter (1,170 at first, plus 370 for encrypted DNS and 220 for the edge-case rules and their tests), 80 lines of glue, 190 lines for the screen and 25 for the adb switch. The manifest gained the adb receiver.
 
 ## Build
 
