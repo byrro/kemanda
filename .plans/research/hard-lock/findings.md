@@ -8,7 +8,7 @@
   - Turn Google backup back on (`setBackupServiceEnabled`).
   - Write a general message for the blocked dialog, since one message serves every block.
   - Keep its own way out working without a network.
-- **Not tested:** a setup that needs no computer, with the phone sending the command to itself over its own wireless debugging, like Shizuku. If it works, users wouldn't need a computer.
+- **Not tested:** a setup that needs no computer, with the phone sending the command to itself over its own wireless debugging, like Shizuku. If it works, users wouldn't need a computer. It's now its own item: [Hard lock without a computer](../hard-lock-without-computer/README.md).
 
 ## Plan
 

@@ -116,7 +116,7 @@ Known weak spots:
 ## Distribution
 
 - App stores give the soft lock. Google Play requires apps that run a VPN to explain why, so expect some back-and-forth in review.
-- The hard lock is installed from a computer: it installs Kemanda and makes it the device owner, with no wipe. Google's QR setup on a freshly reset phone isn't an option. It only accepts device-management apps approved by Android Enterprise, and it refused Kemanda ([research](research/hard-lock/findings.md)).
+- The hard lock is installed from a computer: it installs Kemanda and makes it the device owner, with no wipe. Google's QR setup on a freshly reset phone isn't an option. It only accepts device-management apps approved by Android Enterprise, and it refused Kemanda ([research](research/hard-lock/findings.md)). Whether Kemanda can do this from the phone alone, with no computer, is still being researched ([research](research/hard-lock-without-computer/README.md)).
 - Since September 30, 2026, phones in Brazil, Indonesia, Singapore and Thailand only install apps from outside the verified stores if the developer is registered with Google, and this reaches every country in 2027. Installs from a computer don't need it, but APK downloads and updates on the phone do, so the project needs to register.
 
 ## Open source
