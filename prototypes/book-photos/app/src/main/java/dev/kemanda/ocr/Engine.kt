@@ -5,8 +5,11 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import java.io.File
 
-/** One line of text found on the page, in the engine's own order. [block] groups lines the engine put together. */
-data class Line(val text: String, val box: Rect, val block: Int)
+/**
+ * One line of text found on the page, in the engine's own order. [block] groups lines the engine put together.
+ * [conf] is the engine's own confidence, 0 to 1, or -1 if it has none.
+ */
+data class Line(val text: String, val box: Rect, val block: Int, val conf: Float = -1f)
 
 data class PageResult(val lines: List<Line>, val text: String, val note: String = "")
 

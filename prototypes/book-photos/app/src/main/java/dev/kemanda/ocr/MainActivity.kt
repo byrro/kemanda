@@ -85,6 +85,8 @@ class MainActivity : Activity() {
           "mlkit" -> MlKitEngine()
           "tess-fast" -> TessEngine(this, "fast")
           "tess-best" -> TessEngine(this, "best")
+          "tess-fast-sauvola" -> TessEngine(this, "fast", sauvola = true)
+          "tess-best-sauvola" -> TessEngine(this, "best", sauvola = true)
           "paddle" -> PaddleEngine(this, detMax)
           "nano" -> NanoEngine(this)
           else -> error("unknown engine $e")
@@ -93,7 +95,7 @@ class MainActivity : Activity() {
         say("$e: setup failed: $t", logFile)
         continue
       }
-      say("$e: setup ${SystemClock.elapsedRealtime() - t0} ms", logFile)
+      say("$e: setup ${SystemClock.elapsedRealtime() - t0} ms ${(engine as? NanoEngine)?.info ?: ""}", logFile)
       val dir = File(out, e).apply { mkdirs() }
       for (p in pages) {
         val lang = if (p.name.startsWith("pt")) "por" else "eng"
@@ -109,7 +111,7 @@ class MainActivity : Activity() {
             .put("engine", e).put("page", p.name).put("lang", lang).put("ms", ms)
             .put("w", bmp.width).put("h", bmp.height).put("note", r.note).put("text", r.text)
             .put("lines", JSONArray().apply {
-              for (l in r.lines) put(JSONObject().put("t", l.text).put("k", l.block)
+              for (l in r.lines) put(JSONObject().put("t", l.text).put("k", l.block).put("c", l.conf.toDouble())
                   .put("b", JSONArray(listOf(l.box.left, l.box.top, l.box.right, l.box.bottom))))
             })
         File(dir, p.nameWithoutExtension + ".json").writeText(json.toString(1))

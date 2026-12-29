@@ -11,6 +11,7 @@ Results go in [findings.md](../../.plans/research/book-photos/findings.md).
 | `mlkit` | ML Kit text recognition, Latin, bundled model | closed (Google) |
 | `tess-fast` | Tesseract 5 (Tesseract4Android), `tessdata_fast` | Apache 2.0 |
 | `tess-best` | Same, `tessdata_best` | Apache 2.0 |
+| `tess-fast-sauvola`, `tess-best-sauvola` | Same, with Sauvola (local) thresholding | Apache 2.0 |
 | `paddle` | PaddleOCR PP-OCRv5 mobile (detector + Latin recognizer) on ONNX Runtime, ported to Kotlin in `PaddleEngine.kt` | Apache 2.0 (models), MIT (runtime) |
 | `nano` | Gemini Nano through ML Kit GenAI (AICore) | closed (Google) |
 
@@ -44,4 +45,8 @@ V=~/.cache/kemanda/book-photos/venv   # uv venv $V && VIRTUAL_ENV=$V uv pip inst
 $V/bin/python -I eval/score.py ~/kemanda-data/book-photos/truth ~/kemanda-data/book-photos/results/r1
 ```
 
-`eval/make_samples.py` renders fake page photos with known text, to check the harness without real photos.
+- `eval/split_truth.py` turns the owner's `transcribed.md` into one truth file per photo and copies the photos with a language prefix.
+- `eval/rapid_check.py` runs the same PaddleOCR models through RapidOCR, the reference Python pipeline, on the computer, to check the Kotlin port.
+- `eval/make_samples.py` renders fake page photos with known text, to check the harness without real photos.
+
+Large installs over adb on the tailnet can stall. If one does, reconnect and retry, or use USB.

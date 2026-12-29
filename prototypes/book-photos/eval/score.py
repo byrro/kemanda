@@ -120,13 +120,27 @@ def score(truth, hyp):
     }
 
 
+def page_conf(d):
+    """The reader's own confidence for the page: line confidences weighted by length, or -1."""
+    ls = [l for l in d.get("lines", []) if l.get("c", -1) >= 0 and l["t"].strip()]
+    n = sum(len(l["t"]) for l in ls)
+    return sum(l["c"] * len(l["t"]) for l in ls) / n if n else -1.0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("truth")
     ap.add_argument("run")
     ap.add_argument("--csv")
     a = ap.parse_args()
-    truth = {p.stem: p.read_text(encoding="utf-8") for p in Path(a.truth).glob("*.txt")}
+    # <page>.partial.txt: the transcription covers only part of the page; only BoW (words found) counts.
+    truth, partial = {}, set()
+    for p in Path(a.truth).glob("*.txt"):
+        stem = p.name[:-4]
+        if stem.endswith(".partial"):
+            stem = stem[:-8]
+            partial.add(stem)
+        truth[stem] = p.read_text(encoding="utf-8")
     rows = []
     for edir in sorted(p for p in Path(a.run).iterdir() if p.is_dir()):
         for f in sorted(edir.glob("*.json")):
@@ -134,7 +148,10 @@ def main():
                 continue
             d = json.loads(f.read_text(encoding="utf-8"))
             raw, cl = score(truth[f.stem], d["text"]), score(truth[f.stem], clean(d))
-            rows.append({"engine": edir.name, "page": f.stem, "ms": d["ms"],
+            if f.stem in partial:
+                raw = {k: (v if k == "bow" else None) for k, v in raw.items()}
+                cl = {k: (v if k == "bow" else None) for k, v in cl.items()}
+            rows.append({"engine": edir.name, "page": f.stem, "ms": d["ms"], "conf": page_conf(d),
                          **{f"raw_{k}": v for k, v in raw.items()}, **{k: v for k, v in cl.items()}})
     if a.csv:
         with open(a.csv, "w") as out:
@@ -142,20 +159,22 @@ def main():
             out.write(",".join(keys) + "\n")
             for r in rows:
                 out.write(",".join(f"{r[k]:.4f}" if isinstance(r[k], float) else str(r[k]) for k in keys) + "\n")
+    engines = list(dict.fromkeys(r["engine"] for r in rows))
     print("| Reader | Pages | CER raw | CER | WER | BoW | ms (median) |")
     print("|---|---|---|---|---|---|---|")
-    for e in dict.fromkeys(r["engine"] for r in rows):
+    for e in engines:
         rs = [r for r in rows if r["engine"] == e]
-        m = lambda k: statistics.mean(r[k] for r in rs)
+        m = lambda k: statistics.mean(r[k] for r in rs if r[k] is not None)
         print(f"| {e} | {len(rs)} | {m('raw_cer'):.1%} | {m('cer'):.1%} | {m('wer'):.1%} | {m('bow'):.1%} "
               f"| {statistics.median(r['ms'] for r in rs):.0f} |")
     print()
-    print("| Page | " + " | ".join(dict.fromkeys(r["engine"] for r in rows)) + " |  (CER after cleanup)")
-    print("|---|" + "---|" * len(set(r["engine"] for r in rows)))
+    print("| Page | " + " | ".join(engines) + " |  (CER after cleanup; BoW for partial pages)")
+    print("|---|" + "---|" * len(engines))
     for p in dict.fromkeys(r["page"] for r in rows):
         cells = {r["engine"]: r for r in rows if r["page"] == p}
-        print(f"| {p} | " + " | ".join(f"{cells[e]['cer']:.1%}" if e in cells else "-"
-                                        for e in dict.fromkeys(r["engine"] for r in rows)) + " |")
+        def cell(r):
+            return f"{r['cer']:.1%}" if r["cer"] is not None else f"BoW {r['bow']:.0%}"
+        print(f"| {p} | " + " | ".join(cell(cells[e]) if e in cells else "-" for e in engines) + " |")
 
 
 if __name__ == "__main__":

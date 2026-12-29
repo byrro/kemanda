@@ -25,3 +25,7 @@ Photograph 20 to 30 pages from two or three real books with the S24 FE. Compare 
 ## Done when
 
 A default approach (phone, cloud or mixed), backed by accuracy, time and cost numbers.
+
+## Results
+
+Local readers tested in [findings.md](findings.md): ML Kit is the default, with Tesseract (Sauvola thresholding) for an open-source build; Gemini Nano isn't available on the S24 FE. Cloud not tested yet.

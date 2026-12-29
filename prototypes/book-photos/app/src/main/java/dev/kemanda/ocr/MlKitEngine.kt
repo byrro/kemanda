@@ -15,7 +15,7 @@ class MlKitEngine : Engine {
     val result = Tasks.await(recognizer.process(InputImage.fromBitmap(bmp, 0)))
     val lines = ArrayList<Line>()
     result.textBlocks.forEachIndexed { i, b ->
-      for (l in b.lines) lines += Line(l.text, l.boundingBox ?: Rect(), i)
+      for (l in b.lines) lines += Line(l.text, l.boundingBox ?: Rect(), i, l.confidence)
     }
     return PageResult(lines, joinLines(lines))
   }

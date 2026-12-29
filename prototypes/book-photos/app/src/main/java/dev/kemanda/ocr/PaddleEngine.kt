@@ -61,11 +61,11 @@ class PaddleEngine(ctx: Context, private val detMax: Int) : Engine {
     bmp.getPixels(px, 0, W, 0, 0, W, H)
     val lines = ArrayList<Line>()
     for (q in detect(bmp)) {
-      val text = recognize(px, W, H, q) ?: continue
+      val (text, conf) = recognize(px, W, H, q) ?: continue
       val xs = listOf(q.tl.x, q.tr.x, q.br.x, q.bl.x)
       val ys = listOf(q.tl.y, q.tr.y, q.br.y, q.bl.y)
       val box = Rect(xs.min().toInt(), ys.min().toInt(), xs.max().toInt(), ys.max().toInt())
-      lines += Line(text, box, 0)
+      lines += Line(text, box, 0, conf)
     }
     return PageResult(lines, lines.joinToString("\n") { it.text })
   }
@@ -251,7 +251,7 @@ class PaddleEngine(ctx: Context, private val detMax: Int) : Engine {
 
   // ---- recognition ----
 
-  private fun recognize(px: IntArray, W: Int, H: Int, q: Quad): String? {
+  private fun recognize(px: IntArray, W: Int, H: Int, q: Quad): Pair<String, Float>? {
     fun dist(a: Pt, b: Pt) = sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
     var cw = max(dist(q.tl, q.tr), dist(q.bl, q.br))
     var ch = max(dist(q.tl, q.bl), dist(q.tr, q.br))
@@ -306,8 +306,9 @@ class PaddleEngine(ctx: Context, private val detMax: Int) : Engine {
       prev = best
     }
     val text = sb.toString().trim()
-    if (text.isEmpty() || conf / max(1, nConf) < 0.5) return null
-    return text
+    val mean = (conf / max(1, nConf)).toFloat()
+    if (text.isEmpty() || mean < 0.5f) return null
+    return text to mean
   }
 
   /** Bilinear sample, same layout as the input (0x00RRGGBB). Pixels outside the image repeat the border. */
