@@ -66,6 +66,8 @@ Galaxy A06 5G (SM-A066M), Android 16, One UI build A066MUBS9CZI1, security patch
 | Kemanda Lock: Uninstall, Force stop, Clear data | Greyed out or does nothing |
 | Reset all settings | Asks for the screen-lock PIN, so the owner has to test it |
 
+The owner skipped the remaining hands-on checks: safe mode from the power menu and at startup (refused on the emulator) and "Reset all settings". They were satisfied with the results above (2026-12-28).
+
 On Samsung, the blocked dialog is titled "Action not allowed" instead of "Blocked by work policy". It shows Kemanda's message the same way.
 
 ## A06 checklist (step 3)
