@@ -16,6 +16,7 @@ import android.content.Intent
  *   --ei autoundo N                undo everything in N minutes (0 cancels)
  *   --ez undo true                 undo everything now, stay device owner
  *   --ez remove true               undo everything and stop being device owner
+ *   --ez backup true               turn Android's backup service back on
  */
 class AdbControl : BroadcastReceiver() {
   override fun onReceive(c: Context, i: Intent) {
@@ -27,5 +28,6 @@ class AdbControl : BroadcastReceiver() {
     if (i.hasExtra("autoundo")) i.getIntExtra("autoundo", 0).let { if (it > 0) AutoUndo.schedule(c, it) else AutoUndo.cancel(c) }
     if (i.getBooleanExtra("undo", false)) Lock.undoAll(c, "adb")
     if (i.getBooleanExtra("remove", false)) Lock.removeOwner(c)
+    if (i.getBooleanExtra("backup", false)) Lock.enableBackup(c)
   }
 }

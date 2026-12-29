@@ -64,11 +64,13 @@ class ProvisioningModeActivity : Activity() {
   }
 }
 
-/** QR setup's last step: confirm the app's policies are in place. Nothing to do yet. */
+/** QR setup's last step: put the app's policies in place, then confirm. */
 class PolicyComplianceActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     Lock.log(this, "QR setup: policy compliance")
+    // Before the rest of setup, so Google can restore a backup onto the phone.
+    Lock.enableBackup(this)
     setResult(RESULT_OK)
     finish()
   }

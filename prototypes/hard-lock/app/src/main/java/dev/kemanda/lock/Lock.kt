@@ -13,9 +13,15 @@ import android.util.Log
 
 /** The device owner's receiver. All the work happens in [Lock]. */
 class LockAdmin : DeviceAdminReceiver() {
-  override fun onEnabled(context: Context, intent: Intent) = Lock.log(context, "admin enabled")
-  override fun onProfileProvisioningComplete(context: Context, intent: Intent) =
-      Lock.log(context, "QR setup complete")
+  override fun onEnabled(context: Context, intent: Intent) {
+    Lock.log(context, "admin enabled")
+    Lock.enableBackup(context) // may run a moment before Android records the device owner
+  }
+
+  override fun onProfileProvisioningComplete(context: Context, intent: Intent) {
+    Lock.log(context, "QR setup complete")
+    Lock.enableBackup(context)
+  }
 }
 
 /**
@@ -132,6 +138,19 @@ object Lock {
     val msg = errors.joinToString("; ").ifEmpty { null }
     log(c, "${if (on) "on" else "off"} $key${msg?.let { " -> $it" } ?: ""}")
     return msg
+  }
+
+  /**
+   * Android turns its backup service off when a device owner is set, so the phone would stop
+   * backing up to Google. Turn it back on. Called on setup and from adb; harmless to repeat.
+   */
+  fun enableBackup(c: Context) {
+    try {
+      dpm(c).setBackupServiceEnabled(admin(c), true)
+      log(c, "backup service on: ${dpm(c).isBackupServiceEnabled(admin(c))}")
+    } catch (e: Exception) {
+      log(c, "backup service: $e")
+    }
   }
 
   // Pausing apps.
