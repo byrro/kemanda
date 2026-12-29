@@ -15,10 +15,26 @@ android {
     versionName = "0.1"
   }
 
+  // The QR build is signed with a key kept outside the repo (see build.sh).
+  val qrKeystore = System.getenv("KEMANDA_QR_KEYSTORE")
+  if (qrKeystore != null) signingConfigs.create("qr") {
+    storeFile = file(qrKeystore)
+    storePassword = System.getenv("KEMANDA_QR_KEYSTORE_PASSWORD")
+    keyAlias = "qr"
+    keyPassword = System.getenv("KEMANDA_QR_KEYSTORE_PASSWORD")
+  }
+
   buildTypes {
     getByName("debug") {
       // Test-only builds can be removed from a computer with `adb shell dpm remove-active-admin`.
       manifestPlaceholders["testOnly"] = "true"
+    }
+    getByName("release") {
+      // QR setup installs the app like a store would, which refuses test-only APKs. Without
+      // test-only, the ways out are the in-app button, auto-undo and a recovery-mode wipe.
+      manifestPlaceholders["testOnly"] = "false"
+      isMinifyEnabled = false
+      if (qrKeystore != null) signingConfig = signingConfigs.getByName("qr")
     }
   }
 
