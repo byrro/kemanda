@@ -161,7 +161,6 @@ func (l *eventLog) list() []string {
 // Status is the filter's state, for the prototype's status screen and reports.
 type Status struct {
 	Session         bool     `json:"session"`
-	YouTubeMusicWeb bool     `json:"youtubeMusicWeb"`
 	UptimeSec       int64    `json:"uptimeSec"`
 	CPUSec          float64  `json:"cpuSec"` // whole app process, user+system
 	MaxRSSMB        float64  `json:"maxRssMB"`
@@ -195,7 +194,6 @@ func (e *Engine) Status() string {
 	cpu := float64(ru.Utime.Sec+ru.Stime.Sec) + float64(ru.Utime.Usec+ru.Stime.Usec)/1e6
 	st := Status{
 		Session:         e.session.Load(),
-		YouTubeMusicWeb: YouTubeMusicWeb(),
 		UptimeSec:       int64(time.Since(e.start).Seconds()),
 		CPUSec:          cpu,
 		MaxRSSMB:        float64(ru.Maxrss) / 1024,

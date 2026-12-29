@@ -40,6 +40,7 @@ type Config struct {
 	DNS       *dns.Manager   // Tailscale's resolver, answers 100.100.100.100
 	Netstack  *netstack.Impl // Tailscale's network stack, for exit nodes
 	AppLookup AppLookup
+	SelfApp   string // this app's package name, as AppLookup reports it
 }
 
 var (

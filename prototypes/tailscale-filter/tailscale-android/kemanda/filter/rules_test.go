@@ -21,14 +21,16 @@ func TestSiteBlocked(t *testing.T) {
 		{"youtu.be", chrome, true},
 		{"www.youtube-nocookie.com", chrome, true},
 		{"www.youtube.com", "", true},
-		// Open parts and shared servers.
-		{"music.youtube.com", chrome, false},
-		{"accounts.youtube.com", chrome, false},
-		{"rr1---sn-abc.googlevideo.com", chrome, false},
-		{"i.ytimg.com", chrome, false},
-		{"youtubei.googleapis.com", chrome, false},
-		// YouTube Music's app may use YouTube's sites.
+		// YouTube Music: its app only.
+		{"music.youtube.com", chrome, true},
+		{"rr1---sn-abc.googlevideo.com", chrome, true},
+		{"i.ytimg.com", chrome, true},
+		{"youtubei.googleapis.com", chrome, true},
 		{"www.youtube.com", ytMusic, false},
+		{"music.youtube.com", ytMusic, false},
+		{"rr1---sn-abc.googlevideo.com", ytMusic, false},
+		// Google sign-in.
+		{"accounts.youtube.com", chrome, false},
 		// Facebook: only the names people browse.
 		{"facebook.com", chrome, true},
 		{"www.facebook.com", chrome, true},
@@ -64,31 +66,5 @@ func TestDistractionApp(t *testing.T) {
 		if got := distractionApp(app); got != want {
 			t.Errorf("distractionApp(%q) = %v, want %v", app, got, want)
 		}
-	}
-}
-
-func TestYouTubeMusicAppOnly(t *testing.T) {
-	SetYouTubeMusicWeb(false)
-	defer SetYouTubeMusicWeb(true)
-	const chrome = "com.android.chrome"
-	for _, tt := range []struct {
-		name, app string
-		want      bool
-	}{
-		{"music.youtube.com", chrome, true},
-		{"rr1---sn-abc.googlevideo.com", chrome, true},
-		{"i.ytimg.com", chrome, true},
-		{"youtubei.googleapis.com", chrome, true},
-		{"accounts.youtube.com", chrome, false},
-		{"rr1---sn-abc.googlevideo.com", ytMusicApp, false},
-		{"youtubei.googleapis.com", ytMusicApp, false},
-		{"www.facebook.com", chrome, true},
-	} {
-		if got := siteBlocked(tt.name, tt.app); got != tt.want {
-			t.Errorf("app only: siteBlocked(%q, %q) = %v, want %v", tt.name, tt.app, got, tt.want)
-		}
-	}
-	if YouTubeMusicWeb() {
-		t.Error("YouTubeMusicWeb() = true after switching it off")
 	}
 }

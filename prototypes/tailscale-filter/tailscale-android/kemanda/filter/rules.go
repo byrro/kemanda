@@ -3,19 +3,16 @@
 
 package filter
 
-import (
-	"strings"
-	"sync/atomic"
-)
+import "strings"
 
 // rule is one distraction, blocked outside a session in two ways:
 //
 //   - By app: the distraction's own apps can't connect anywhere. The real app
 //     also covers or pauses them.
-//   - By site: its sites, the names people open in a browser, are refused for
-//     every app. Servers it shares with things that stay open, such as
-//     Facebook's API (Messenger) or YouTube's video servers (YouTube Music),
-//     aren't sites; the distraction's own app is already blocked by app.
+//   - By site: its sites are refused for every app, unless the app is exempt.
+//     Servers the distraction shares with apps that must keep working, such as
+//     Facebook's API (Messenger, the Facebook SDK in other apps), aren't
+//     sites.
 //
 // See .plans/research/blocking-edge-cases/findings.md.
 type rule struct {
@@ -31,91 +28,52 @@ type rule struct {
 	exempt []string
 }
 
-const ytMusicApp = "com.google.android.apps.youtube.music"
-
-// youtube builds YouTube's rule.
-//
-// With musicWeb, YouTube Music also works in browsers: music.youtube.com and
-// the servers it shares with YouTube stay open. The cost: a YouTube video
-// already playing in a browser plays on after the session ends, because its
-// video server stays open.
-//
-// Without it, YouTube Music works in its app only, and YouTube's shared
-// servers follow the session like its sites.
-func youtube(musicWeb bool) rule {
-	r := rule{
+var rules = []rule{
+	{
 		name: "YouTube",
 		apps: []string{"com.google.android.youtube"},
 		sites: []string{
-			"youtube.com",
+			"youtube.com", // music.youtube.com too: YouTube Music works in its app only
 			"youtu.be",
 			"youtube-nocookie.com", // privacy-mode embeds
 			"youtubekids.com",
 			"youtube.googleapis.com", // old embed links
+			// Shared with YouTube Music, but they follow the session, so a
+			// video playing in a browser stops when the session ends.
+			"googlevideo.com",         // video and audio
+			"ytimg.com",               // images
+			"yt3.ggpht.com",           // channel images
+			"youtubei.googleapis.com", // the apps' API
 		},
 		open: []string{
 			"accounts.youtube.com", // Google's sign-in pages load it
 		},
-		// YouTube Music's app uses YouTube's servers, www.youtube.com included.
-		exempt: []string{ytMusicApp},
-	}
-	shared := []string{
-		"googlevideo.com",         // video and audio
-		"ytimg.com",               // images
-		"yt3.ggpht.com",           // channel images
-		"youtubei.googleapis.com", // the apps' API
-	}
-	if musicWeb {
-		r.open = append(r.open, "music.youtube.com")
-	} else {
-		r.sites = append(r.sites, shared...)
-	}
-	return r
-}
-
-var facebook = rule{
-	name: "Facebook",
-	apps: []string{"com.facebook.katana", "com.facebook.lite"},
-	// Only the names people browse. The rest of facebook.com is shared:
-	// Messenger, Instagram and the Facebook SDK in other apps use its API
-	// (graph.facebook.com) and link redirects (l.facebook.com). Its video and
-	// image servers (fbcdn.net) are shared with Instagram and Messenger.
-	sites: []string{
-		"=facebook.com",
-		"www.facebook.com",
-		"m.facebook.com",
-		"web.facebook.com",
-		"mbasic.facebook.com",
-		"touch.facebook.com",
-		"mobile.facebook.com",
-		"free.facebook.com",
-		"fb.com",
-		"fb.watch",
-		"fb.me",
+		// YouTube Music isn't a distraction by default. Its app uses all of
+		// YouTube's servers, www.youtube.com included.
+		exempt: []string{"com.google.android.apps.youtube.music"},
 	},
-}
-
-// activeRules are the rules in force. YouTube Music works in browsers by
-// default; SetYouTubeMusicWeb switches.
-var activeRules atomic.Pointer[[]rule]
-
-func init() { SetYouTubeMusicWeb(true) }
-
-// SetYouTubeMusicWeb chooses whether YouTube Music also works in browsers
-// (see youtube).
-func SetYouTubeMusicWeb(on bool) {
-	rs := []rule{youtube(on), facebook}
-	activeRules.Store(&rs)
-}
-
-// YouTubeMusicWeb reports the current choice.
-func YouTubeMusicWeb() bool {
-	for _, r := range *activeRules.Load() {
-		if r.name == "YouTube" {
-			return matches("music.youtube.com", r.open)
-		}
-	}
-	return false
+	{
+		name: "Facebook",
+		apps: []string{"com.facebook.katana", "com.facebook.lite"},
+		// Only the names people browse; signing in with Facebook needs a
+		// session. The rest of facebook.com is shared: Messenger, Instagram and
+		// the Facebook SDK in other apps use its API (graph.facebook.com) and
+		// link redirects (l.facebook.com). Its video and image servers
+		// (fbcdn.net) are shared with Instagram and Messenger.
+		sites: []string{
+			"=facebook.com",
+			"www.facebook.com",
+			"m.facebook.com",
+			"web.facebook.com",
+			"mbasic.facebook.com",
+			"touch.facebook.com",
+			"mobile.facebook.com",
+			"free.facebook.com",
+			"fb.com",
+			"fb.watch",
+			"fb.me",
+		},
+	},
 }
 
 // cleanName lowercases name and drops a trailing dot.
@@ -153,7 +111,7 @@ func distractionApp(app string) bool {
 	if app == "" {
 		return false
 	}
-	for _, r := range *activeRules.Load() {
+	for _, r := range rules {
 		if has(r.apps, app) {
 			return true
 		}
@@ -168,7 +126,7 @@ func siteName(name string) bool {
 		return false
 	}
 	name = cleanName(name)
-	for _, r := range *activeRules.Load() {
+	for _, r := range rules {
 		if matches(name, r.sites) && !matches(name, r.open) {
 			return true
 		}
@@ -183,7 +141,7 @@ func siteBlocked(name, app string) bool {
 		return false
 	}
 	name = cleanName(name)
-	for _, r := range *activeRules.Load() {
+	for _, r := range rules {
 		if !matches(name, r.sites) || matches(name, r.open) {
 			continue
 		}

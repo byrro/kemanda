@@ -3,6 +3,7 @@
 # tailscale-android with this folder's tailscale-android/ copied over it.
 #
 #   ./build.sh            # phone (arm64) + emulator (x86_64)
+#   KEMANDA_TARGETS=android/arm64 ./build.sh   # phone only, half the size
 #   ./build.sh go-check   # only compile the Go code for Android
 #   ./build.sh kotlin     # rebuild the app, reusing the last Go library
 #
@@ -48,7 +49,7 @@ else
 	# Upstream's Makefile sometimes keeps the old stripped library after Go
 	# changes, so the APK ships stale Go code. Start it fresh each time.
 	rm -f android/libs/libtailscale.aar libgojni.so.unstripped libgojni.so.stripped libgojni.so.debug
-	make apk GOMOBILE_TARGET=android/arm64,android/amd64
+	make apk GOMOBILE_TARGET=${KEMANDA_TARGETS:-android/arm64,android/amd64}
 	cp tailscale-debug.apk "$out/kemanda-tsfilter.apk"
 fi
 echo "APK: $out/kemanda-tsfilter.apk"

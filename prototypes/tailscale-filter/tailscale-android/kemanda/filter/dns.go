@@ -71,12 +71,18 @@ func (e *Engine) answerDNS(q []byte, src, dst netip.AddrPort, network string) []
 			// Distraction apps' own lookups are answered; their connections
 			// are refused instead.
 			app := e.dnsApp(src, dst, network)
+			if app != "" && app == e.cfg.SelfApp {
+				// Tailscale's resolver forwarding a lookup an app made. That
+				// lookup was already checked here, under the app's name.
+				e.events.addOnce("self:"+name, "allowed DNS %s forwarded by Kemanda %s %s->%s", name, network, src, dst)
+				break
+			}
 			if siteBlocked(name, app) {
 				e.stats.blockedDNS.Add(1)
-				e.events.addOnce("dns:"+name+app, "blocked DNS %s app=%s", name, app)
+				e.events.addOnce("dns:"+name+app, "blocked DNS %s app=%s %s %s->%s", name, app, network, src, dst)
 				return dnsReply(h, qs, dnsmessage.RCodeNameError)
 			}
-			e.events.addOnce("exempt:"+name+app, "allowed DNS %s for exempt app=%s", name, app)
+			e.events.addOnce("exempt:"+name+app, "allowed DNS %s for exempt app=%s %s %s->%s", name, app, network, src, dst)
 		}
 	}
 	resp, err := e.upstreamDNS(q, src, dst, network)

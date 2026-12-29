@@ -27,6 +27,7 @@ func newKemandaFilter(logf logger.Logf, netMon *netmon.Monitor, dnsMgr *dns.Mana
 		NetMon:   netMon,
 		DNS:      dnsMgr,
 		Netstack: ns,
+		SelfApp:  "dev.kemanda.tsfilter",
 		AppLookup: func(proto int, src, dst netip.AddrPort) string {
 			return appCtx.GetConnectionOwner(int32(proto), src.Addr().String(), int32(src.Port()), dst.Addr().String(), int32(dst.Port()))
 		},
@@ -81,9 +82,3 @@ func FilterStatus() string {
 	return `{"error": "filter not started"}`
 }
 
-// SetFilterYouTubeMusicWeb chooses whether YouTube Music also works in
-// browsers, or in its app only.
-func SetFilterYouTubeMusicWeb(on bool) { filter.SetYouTubeMusicWeb(on) }
-
-// FilterYouTubeMusicWeb reports that choice.
-func FilterYouTubeMusicWeb() bool { return filter.YouTubeMusicWeb() }
