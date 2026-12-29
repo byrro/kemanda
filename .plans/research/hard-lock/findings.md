@@ -62,6 +62,12 @@ The owner upgraded the A06 from Android 16 (A066MUBS9CZI1, patch 2026-09-05) to 
 
 Note: with the VPN on, the Wireless debugging screen shows the VPN's address (10.233.233.2), not the phone's Wi-Fi address. Connect to the Wi-Fi address instead.
 
+### Google backup is off under a device owner (important for the real app)
+
+Android turns its backup service off when a device owner is set ("Backup Manager is not activated for user 0"). So the A06 hadn't backed up anything to Google since it was locked, and the owner got no warning. The device owner can turn it back on with `setBackupServiceEnabled(admin, true)`. The prototype now does this during setup (`onEnabled` and the QR policy-compliance step) and from adb (`--ez backup true`).
+
+After that, the backup setting itself was still off. `bmgr enable true` turned it on, but `bmgr backupnow --all` failed with "Transport error" until the owner set up backup in Settings. **The real Kemanda must turn the backup service on at setup**, or hard-lock users silently lose their Google backups.
+
 ### Samsung's own ways around it (A06, from the computer, everything on)
 
 | Tried | Result |
