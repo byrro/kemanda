@@ -16,3 +16,8 @@
 /prototypes/hard-lock/app/.gradle/
 /prototypes/hard-lock/app/build/
 /prototypes/hard-lock/app/local.properties
+# Book-photos prototype build state (builds run in ~/.cache/kemanda; photos and text live in ~/kemanda-data)
+/prototypes/book-photos/app/.gradle/
+/prototypes/book-photos/app/build/
+/prototypes/book-photos/app/local.properties
+/prototypes/book-photos/eval/__pycache__/
