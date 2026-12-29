@@ -3,7 +3,7 @@ language prefix for the app.
 
     python -I eval/split_truth.py DATA_DIR
 
-DATA_DIR (~/kemanda-data/book-photos) has transcribed.md ("# <photo>.jpg" sections) and
+DATA_DIR (~/Dropbox/kemanda-data/book-photos) has transcribed.md ("# <photo>.jpg" sections) and
 photos-original/. Writes DATA_DIR/truth/<lang>-<photo>.txt and DATA_DIR/photos/<lang>-<photo>.jpg.
 
 The truth is the main text only: the running header / page number line at the top of each section

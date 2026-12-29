@@ -17,11 +17,12 @@ Results go in [findings.md](../../.plans/research/book-photos/findings.md).
 
 ## Photos and text stay out of git
 
-They're copyrighted and large. Everything lives outside the repo:
+They're copyrighted and large. Everything lives outside the repo, in a private Dropbox folder next to it (`~/Dropbox/kemanda-data/`) so it's backed up:
 
-- `~/kemanda-data/book-photos/photos/`: the photos, renamed `pt-…` (read as Portuguese) or `en-…`.
-- `~/kemanda-data/book-photos/truth/`: the real text per photo, `<photo name>.txt`.
-- `~/kemanda-data/book-photos/results/<run>/`: pulled runs.
+- `~/Dropbox/kemanda-data/book-photos/photos-original/` and `transcribed.md`: the owner's photos and transcription.
+- `~/Dropbox/kemanda-data/book-photos/photos/`: the same photos, renamed `pt-…` (read as Portuguese) or `en-…`.
+- `~/Dropbox/kemanda-data/book-photos/truth/`: the real text per photo, `<photo name>.txt`.
+- `~/Dropbox/kemanda-data/book-photos/results/<run>/`: pulled runs.
 - `~/.cache/kemanda/book-photos/`: models, Python venv.
 
 ## Build and run
@@ -30,10 +31,10 @@ They're copyrighted and large. Everything lives outside the repo:
 ./build.sh       # downloads and checks the models once, APK in ~/.cache/kemanda/out/kemanda-ocr.apk
 adb install -r ~/.cache/kemanda/out/kemanda-ocr.apk
 D=/sdcard/Android/data/dev.kemanda.ocr/files
-adb shell mkdir -p $D/pages && adb push ~/kemanda-data/book-photos/photos/* $D/pages/
+adb shell mkdir -p $D/pages && adb push ~/Dropbox/kemanda-data/book-photos/photos/* $D/pages/
 adb shell am start -n dev.kemanda.ocr/.MainActivity --es engines mlkit,tess-fast,tess-best,paddle,nano --es run r1
 # wait for $D/results/r1/done, then
-adb pull $D/results/r1 ~/kemanda-data/book-photos/results/
+adb pull $D/results/r1 ~/Dropbox/kemanda-data/book-photos/results/
 ```
 
 Options: `--ei maxside N` scales photos down first, `--ei detmax N` caps the PaddleOCR detector's input (default 1600), `--es only TEXT` reads only matching photos, `--ez nanodownload true` lets Gemini Nano download its model.
@@ -42,7 +43,7 @@ Options: `--ei maxside N` scales photos down first, `--ei detmax N` caps the Pad
 
 ```
 V=~/.cache/kemanda/book-photos/venv   # uv venv $V && VIRTUAL_ENV=$V uv pip install numpy pillow rapidfuzz
-$V/bin/python -I eval/score.py ~/kemanda-data/book-photos/truth ~/kemanda-data/book-photos/results/r1
+$V/bin/python -I eval/score.py ~/Dropbox/kemanda-data/book-photos/truth ~/Dropbox/kemanda-data/book-photos/results/r1
 ```
 
 - `eval/split_truth.py` turns the owner's `transcribed.md` into one truth file per photo and copies the photos with a language prefix.
