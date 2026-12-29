@@ -50,6 +50,18 @@ Galaxy A06 5G (SM-A066M), Android 16, One UI build A066MUBS9CZI1, security patch
 - The owner added Google, Samsung and Wise accounts. Play installs and two bank apps worked. But at 18:41 the device owner was gone. A prototype bug caused it, not Android: the screen took adb commands as extras on its starting intent. When Android recreated it (the A06 has 4 GB and was busy installing apps), it replayed the 18:14 "remove" test command. The fix: adb commands now go to a receiver that only the adb shell can reach (it requires the DUMP permission). It's unclear how much of the app test ran with the lock on, so it has to be redone.
 - Redone the same evening. The owner removed the accounts, `dpm set-device-owner` worked again, and everything was turned back on. A watcher on the computer logged the lock state every minute: device owner, all 9 restrictions and the VPN stayed on the whole time. With the lock on, the owner added the Google and Samsung accounts back. Play (install and updates), Gmail, Maps and two Brazilian bank apps all worked normally. YouTube showed the "blocked" dialog, and youtube.com didn't load.
 
+### Android upgrade with the lock on (question 6), 2026-12-29
+
+The owner upgraded the A06 from Android 16 (A066MUBS9CZI1, patch 2026-09-05) to Android 17 (A066MUBSADZK2, patch 2026-11-05) through Samsung's normal Software update, with everything on. Samsung's updater wasn't blocked by the locked VPN. After the upgrade, everything was still in place:
+
+- Kemanda Lock was still the device owner.
+- All 9 restrictions were still in effect.
+- Kemanda TS came back up as the locked always-on VPN, and the filter still blocked YouTube.
+- YouTube was still paused.
+- Automatic time and Private DNS on "Automatic" were still set.
+
+Note: with the VPN on, the Wireless debugging screen shows the VPN's address (10.233.233.2), not the phone's Wi-Fi address. Connect to the Wi-Fi address instead.
+
 ### Samsung's own ways around it (A06, from the computer, everything on)
 
 | Tried | Result |
