@@ -1,6 +1,6 @@
 # Hard lock without a computer: findings
 
-## Conclusion (2026-12-29)
+## Conclusion (closed 2026-12-29)
 
 - **It works on the A06 (Android 17).** Kemanda paired with the phone's own Wireless debugging and ran `dpm set-device-owner` on itself. From typing the code to being device owner took 1 to 2 seconds. No computer sent anything to the phone.
 - **Typing the code in the notification works on Samsung.** The pairing dialog stays open while the shade is pulled down and the code is typed into Kemanda's notification.
@@ -9,7 +9,7 @@
 - **Our own code, about 500 lines of Kotlin**, using only Android's built-in APIs. No usable library had a license we can take: the ready-made ones depend on GPL or LGPL code for one part.
 - **It's much simpler than the computer route:** no computer, no cable, no adb to install, no commands to type. Accounts still have to be removed for a moment, as with a computer.
 - **Google Play is the main risk.** Apps that pair with Wireless debugging (Shizuku) and apps that become device owner (Ice Box, Dhizuku) are on Play. But using it to block your own uninstall, reset and safe mode may be rejected. That's for the [Play Store item](../play-store-and-registration/README.md).
-- **Still to do:** the owner's own first-time run with a timer. The automated runs drove the screen from the computer with adb, standing in for a person's taps. The steps and times below are counted from the flow and measured on the phone.
+- **Closed without a person's timed run.** The owner chose to close with the estimate. In the automated runs the computer tapped the screen over adb, standing in for a person. The steps below are counted from the flow, and the minutes are an estimate. The seconds Kemanda itself takes were measured on the phone.
 
 ## Known blockers (looked up before testing)
 
@@ -32,7 +32,7 @@
 1. Look up blockers (above). **Done.**
 2. Prototype in [prototypes/hard-lock](../../../prototypes/hard-lock/README.md), extending Kemanda Lock. **Done.**
 3. Test on the A06: pairing, device owner, a VPN, no "nearby devices" permission, typing the code in the notification. **Done**, with the screen driven from the computer.
-4. The owner's first-time run, timed. **Pending.**
+4. The owner's first-time run, timed. **Skipped:** the owner closed the item with the estimate.
 
 ## The prototype
 
