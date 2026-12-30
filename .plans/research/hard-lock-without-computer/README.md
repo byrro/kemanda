@@ -1,6 +1,13 @@
 # Hard lock without a computer
 
-**Status:** not started (opened 2026-12-29).
+**Status:** works (2026-12-29); the owner's timed first-time run is still to do. Results in [findings.md](findings.md).
+
+- Kemanda paired with the A06's own Wireless debugging and made itself device owner, on Android 17, in about 2 seconds from typing the code.
+- The code is typed in Kemanda's notification; Samsung keeps the pairing dialog open meanwhile.
+- It needs a Wi-Fi network (any, no internet needed). A VPN doesn't get in the way.
+- Our own adb code, about 500 lines of Kotlin. Ready-made libraries pull in GPL or LGPL code.
+- About 18 taps and the code, estimated 2 to 4 minutes, against 10 to 20 for the computer route. Accounts are removed for a moment in both.
+- Google Play may reject an app that uses this to block its own uninstall and reset.
 
 ## Why
 
