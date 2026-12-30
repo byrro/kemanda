@@ -1,5 +1,7 @@
 # Play Store and developer registration
 
+**Status: deferred (2026-12-29).** The owner isn't sure Kemanda will ship on Google Play, so questions 1 to 4 wait for that decision. Developer registration (5 to 9) is still needed for any APK installed on the phone itself, including the hard lock without a computer. Pick this item up again before the first public release. What's known so far is in [Notes so far](#notes-so-far).
+
 ## Why
 
 Google decides how people can install Kemanda: from Google Play for the soft lock, and for the hard lock either Play or an APK downloaded on the phone, since the hard lock is now set up from the phone itself (a computer remains the fallback). We need to know the rules before building things that depend on them.
@@ -31,3 +33,10 @@ Read Google's policies and developer docs, and the experience of similar apps su
 
 - A checklist of what to file with Google, and when.
 - A clear answer on whether source builds work without extra steps. (QR is answered: it's blocked.)
+
+## Notes so far
+
+Read on 2026-12-26 from Google's help pages, which show no update date.
+
+- A business (organization) Play account skips the closed test with 12 testers for 14 days. That rule covers personal accounts created after November 13, 2023 ([Google](https://support.google.com/googleplay/android-developer/answer/14151465)). This is read from the rule's scope. Google doesn't state an exemption outright.
+- An organization account needs a D-U-N-S number from Dun & Bradstreet. It's free and can take up to 30 days. Request one at [dnb.com](https://www.dnb.com/duns/get-a-duns.html), or check for an existing one at [service.dnb.com](https://service.dnb.com/). The legal name and address must match in Dun & Bradstreet, the Google payments profile and the Play account. The account also needs a business website and phone ([Google](https://support.google.com/googleplay/android-developer/answer/13628312)).
