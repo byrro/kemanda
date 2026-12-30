@@ -1,6 +1,6 @@
 # Play Store and developer registration
 
-**Status: deferred (2026-12-29).** The owner isn't sure Kemanda will ship on Google Play, so questions 1 to 4 wait for that decision. Developer registration (5 to 9) is still needed for any APK installed on the phone itself, including the hard lock without a computer. Pick this item up again before the first public release. What's known so far is in [Notes so far](#notes-so-far).
+**Status: deferred (2026-12-29).** The owner isn't sure Kemanda will ship on Google Play, so questions 1 to 4 wait for that decision. Developer registration isn't needed today (updated 2026-12-30). Installs with adb, from a computer or over wireless debugging, never need it, and they worked unregistered on both test phones. The rule in force since September 30, 2026 only covers installs from participating stores. An APK downloaded on the phone isn't covered "yet" in Google's words. Revisit if Google widens the rule in 2027. What's known so far is in [Notes so far](#notes-so-far).
 
 ## Why
 
@@ -21,9 +21,10 @@ Developer registration (outside the stores):
 
 5. What does registering take: identity checks, fees, registering the app's package name and signing key?
 6. ~~Do QR installs during phone setup count as installs from outside the stores, and so need registration?~~ Moot. Google's QR setup refused Kemanda before installing it: only DPCs approved by Android Enterprise get through ([hard lock findings](../hard-lock/findings.md)). The hard lock installs from a computer instead.
-7. Do installs from a computer (adb) still work without it? Yes so far. An unregistered test build installed and became device owner from a computer on the A06 in Brazil, on Android 16 and 17 (December 2026).
+7. Do installs with adb (from a computer or over wireless debugging) still work without it? Yes, always. Google: "Apps installed using ADB won't require verification" ([FAQ](https://developer.android.com/developer-verification/guides/faq)). Unregistered builds installed this way on the A06 in Brazil (Android 16 and 17) and on the S24 FE (December 2026).
 8. What happens to people who build Kemanda from source, or to stores like F-Droid that sign apps with their own key?
-9. Timeline: already in force in Brazil, Indonesia, Singapore and Thailand since September 30, 2026, and everywhere in 2027.
+9. Timeline: in force in Brazil, Indonesia, Singapore and Thailand since September 30, 2026, but only for installs from participating stores. Google's FAQ: the deadline "only applies to the specific participating stores", and for sideloaded apps the rules "won't apply to your app yet" ([FAQ](https://developer.android.com/developer-verification/guides/faq)). Everywhere in 2027, with the scope for APKs downloaded on the phone not announced.
+10. If Google does extend it to APKs downloaded on the phone, people can still install and update unregistered apps through the "advanced flow". It's a one-time setup in developer options with a restart and a one-day wait, and updates fail if it's turned off later ([FAQ](https://developer.android.com/developer-verification/guides/faq)). A free "limited distribution" account covers up to 50 devices.
 
 ## How to research
 
