@@ -9,7 +9,7 @@
 - **Our own code, about 500 lines of Kotlin**, using only Android's built-in APIs. No usable library had a license we can take: the ready-made ones depend on GPL or LGPL code for one part.
 - **It's much simpler than the computer route:** no computer, no cable, no adb to install, no commands to type. Accounts still have to be removed for a moment, as with a computer.
 - **Google Play is the main risk.** Apps that pair with Wireless debugging (Shizuku) and apps that become device owner (Ice Box, Dhizuku) are on Play. But using it to block your own uninstall, reset and safe mode may be rejected. That's for the [Play Store item](../play-store-and-registration/README.md).
-- **Closed without a person's timed run.** The owner chose to close with the estimate. In the automated runs the computer tapped the screen over adb, standing in for a person. The steps below are counted from the flow, and the minutes are an estimate. The seconds Kemanda itself takes were measured on the phone.
+- **The owner ran it by hand on the A06** and found it smooth and fast, including typing the code in the pop-up notification. It wasn't timed, so the minutes below are an estimate. The steps are counted from the flow, and the seconds Kemanda itself takes were measured on the phone. In the earlier automated runs, the computer tapped the screen over adb, standing in for a person.
 
 ## Known blockers (looked up before testing)
 
@@ -32,7 +32,7 @@
 1. Look up blockers (above). **Done.**
 2. Prototype in [prototypes/hard-lock](../../../prototypes/hard-lock/README.md), extending Kemanda Lock. **Done.**
 3. Test on the A06: pairing, device owner, a VPN, no "nearby devices" permission, typing the code in the notification. **Done**, with the screen driven from the computer.
-4. The owner's first-time run, timed. **Skipped:** the owner closed the item with the estimate.
+4. The owner's run by hand. **Done:** smooth and fast, not timed.
 
 ## The prototype
 
@@ -74,7 +74,7 @@ TLS 1.3 and its key export come from Android itself (`SSLSockets.exportKeyingMat
 ## Answers
 
 1. **Does it work on the A06 on Android 17?** Yes. Pairing and `dpm set-device-owner` from Kemanda itself, five times.
-2. **Can the user type the code without leaving the pairing screen?** Yes, in a notification's reply field. With mDNS, it pops up by itself when the dialog opens. Without mDNS, the user pulls down the shade and expands Kemanda's notification. Split screen wasn't needed, so it wasn't tried.
+2. **Can the user type the code without leaving the pairing screen?** Yes, in a notification's reply field. The owner tried it by hand on the A06: smooth and fast. With mDNS, it pops up by itself when the dialog opens. Without mDNS, the user pulls down the shade and expands Kemanda's notification. Split screen wasn't needed, so it wasn't tried.
 3. **Does it need Wi-Fi?** Yes, any Wi-Fi network, even with no internet. The phone's own hotspot doesn't count. Phones with only mobile data can join another phone's hotspot for the setup. Not tested hands-on on the A06: turning Wi-Fi off also ends the computer's view of the phone.
 4. **Does a VPN get in the way?** No. Tested with a VPN that drops everything, including Kemanda's own traffic. mDNS is handled by Android, and 127.0.0.1 never goes through a VPN.
 5. **Steps and time:** see below. Much easier than the computer route.

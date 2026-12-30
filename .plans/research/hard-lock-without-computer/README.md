@@ -1,6 +1,6 @@
 # Hard lock without a computer
 
-**Status:** done (2026-12-29). Closed without a person's timed run; the minutes are estimated. Results in [findings.md](findings.md).
+**Status:** done (2026-12-29). The owner ran it by hand on the A06: smooth and fast. Not timed, so the minutes are estimated. Results in [findings.md](findings.md).
 
 - Kemanda paired with the A06's own Wireless debugging and made itself device owner, on Android 17, in about 2 seconds from typing the code.
 - The code is typed in Kemanda's notification; Samsung keeps the pairing dialog open meanwhile.
