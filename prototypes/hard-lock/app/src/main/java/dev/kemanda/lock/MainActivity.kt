@@ -2,14 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 package dev.kemanda.lock
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.VpnService
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.CompoundButton
@@ -28,6 +32,7 @@ class MainActivity : Activity() {
   private val main = Handler(Looper.getMainLooper())
   private lateinit var status: TextView
   private lateinit var logView: TextView
+  private lateinit var setupView: TextView
   private val switches = mutableMapOf<String, Switch>()
   private val appBoxes = mutableMapOf<String, CheckBox>()
 
@@ -51,6 +56,29 @@ class MainActivity : Activity() {
 
     status = TextView(this).apply { typeface = Typeface.MONOSPACE; textSize = 12f }
     col.addView(status)
+
+    col.addView(header("Set up without a computer"))
+    col.addView(TextView(this).apply { text = SETUP_STEPS; textSize = 14f })
+    col.addView(row("Start" to { startSetup() },
+        "Stop" to { startService(Intent(this, SetupService::class.java).setAction(SetupService.ACTION_STOP)) }))
+    col.addView(row("About phone" to { startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) },
+        "Developer options" to { startActivity(SetupService.devOptionsIntent()) }))
+    col.addView(CheckBox(this).apply {
+      text = "Turn developer options and Wireless debugging off when done"
+      isChecked = SetupService.prefs(this@MainActivity).getBoolean("cleanup", true)
+      setOnCheckedChangeListener { _, on -> SetupService.prefs(this@MainActivity).edit().putBoolean("cleanup", on).apply() }
+    })
+    col.addView(row("Test VPN on (drops all)" to {
+      val ask = VpnService.prepare(this)
+      if (ask != null) startActivityForResult(ask, 2) else startService(Intent(this, TestVpn::class.java))
+    }, "Test VPN off" to { startService(Intent(this, TestVpn::class.java).setAction(TestVpn.ACTION_STOP)) }))
+    col.addView(row("Test: Wireless debugging back on" to {
+      // Lets a computer reconnect after the cleanup step. Device owners may set this one.
+      runCatching { Lock.dpm(this).setGlobalSetting(Lock.admin(this), SetupService.ADB_WIFI, "1") }
+          .onSuccess { toast("Wireless debugging on") }.onFailure { toast("Failed: $it") }
+    }))
+    setupView = TextView(this).apply { typeface = Typeface.MONOSPACE; textSize = 11f }
+    col.addView(setupView)
 
     col.addView(header("Escape (works offline)"))
     col.addView(Button(this).apply {
@@ -96,6 +124,35 @@ class MainActivity : Activity() {
     main.removeCallbacks(refresh)
   }
 
+  private fun startSetup() {
+    SetupService.resetTimeline(this)
+    SetupService.mark(this, "start tapped")
+    val need = buildList {
+      if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+      if (Build.VERSION.SDK_INT >= 37) add(Manifest.permission.ACCESS_LOCAL_NETWORK)
+    }.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+    if (need.isEmpty()) continueSetup() else requestPermissions(need.toTypedArray(), 1)
+  }
+
+  override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    permissions.zip(grantResults.toList()).forEach { (p, r) ->
+      SetupService.mark(this, "${p.substringAfterLast('.')} ${if (r == PackageManager.PERMISSION_GRANTED) "granted" else "denied"}")
+    }
+    if (requestCode == 1) continueSetup()
+  }
+
+  @Deprecated("Activity result API isn't worth it for a prototype")
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    if (requestCode == 2 && resultCode == RESULT_OK) startService(Intent(this, TestVpn::class.java))
+  }
+
+  /** Starts the service that waits for the pairing code, then opens the next Settings screen. */
+  private fun continueSetup() {
+    startForegroundService(Intent(this, SetupService::class.java).setAction(SetupService.ACTION_START))
+    if (Settings.Global.getInt(contentResolver, SetupService.DEV_OPTIONS, 0) == 1) startActivity(SetupService.devOptionsIntent())
+    else startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+  }
+
   private fun launchableApps(): List<Pair<String, String>> {
     val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     return packageManager.queryIntentActivities(launcher, 0)
@@ -138,7 +195,23 @@ class MainActivity : Activity() {
         update()
       }
     }
+    setupView.text = buildString {
+      if (SetupService.running) appendLine("Setup running: ${SetupService.status}")
+      append(SetupService.timeline(this@MainActivity))
+    }
     logView.text = Lock.recent().reversed().joinToString("\n")
+  }
+
+  companion object {
+    private val SETUP_STEPS = """
+      |1. Remove every account from the phone for a moment (Settings > Accounts and backup > Manage accounts). Add them back when you're done.
+      |2. Tap Start. Allow notifications and nearby devices.
+      |3. Kemanda opens About phone. Tap Software information, then tap Build number 7 times.
+      |4. Tap Kemanda's notification to open Developer options. Turn on Wireless debugging and allow it on this network.
+      |5. Tap the words "Wireless debugging", then "Pair device with pairing code".
+      |6. A Kemanda notification pops up. Tap Enter code, type the 6 digits and send.
+      |Kemanda does the rest, then turns developer options back off.
+    """.trimMargin()
   }
 
   private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()

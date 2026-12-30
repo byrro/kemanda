@@ -45,3 +45,5 @@ android {
 }
 
 kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
+
+dependencies { testImplementation("junit:junit:4.13.2") }

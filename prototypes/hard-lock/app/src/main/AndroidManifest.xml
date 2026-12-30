@@ -4,6 +4,14 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Listing launchable apps to pause. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Setup with no computer: talking to this phone's own Wireless debugging (loopback),
+         finding its ports over mDNS (Android 17 asks for "nearby devices" for that), and a
+         notification to type the pairing code in. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- testOnly is "true" in debug builds, so a computer can remove the device owner. -->
     <application
@@ -55,6 +63,26 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Setup with no computer: waits for the pairing code, pairs, runs dpm. -->
+        <service
+            android:name=".SetupService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Pairs with this phone's own Wireless debugging during hard lock setup" />
+        </service>
+
+        <!-- Test only: a VPN that drops everything (worst case for setup with no computer). -->
+        <service
+            android:name=".TestVpn"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
 
         <!-- Commands from a computer. Only senders holding DUMP (adb's shell) get through. -->
         <receiver
