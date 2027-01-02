@@ -17,7 +17,7 @@ import libtailscale.Libtailscale
 class KemandaAdb : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.hasExtra("session")) {
-      Libtailscale.setFilterSession(intent.getBooleanExtra("session", false))
+      KemandaSession.set(context, intent.getBooleanExtra("session", false))
     }
     resultData = "session=${Libtailscale.filterSession()}"
     Log.i("Kemanda", "from adb: $resultData")

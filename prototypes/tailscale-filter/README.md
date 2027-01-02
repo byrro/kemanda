@@ -17,6 +17,8 @@ The design is in [findings.md](../../.plans/research/tailscale-filter/findings.m
   - `libtailscale/kemanda.go` (new): wires the filter in and exports the switch to Kotlin.
   - `KemandaActivity.kt` (new): the "Kemanda filter" screen with the switch, live counters and buttons to start or stop the VPN and send a report.
   - `KemandaAdb.kt` (new): turns the session on or off from adb without bringing a screen to the front: `adb shell am broadcast -n dev.kemanda.tsfilter/com.tailscale.ipn.KemandaAdb --ez session false`. Only adb's shell can send it.
+  - `KemandaWatchdog.kt` (new): starts the VPN again after Android kills the app to free memory (see [below](#auto-restart-after-a-memory-kill-2027-01-02)).
+  - `KemandaSession.kt` (new): saves the session switch, so restarts and reinstalls keep it.
 - `build.sh`: builds the APK in `~/.cache/kemanda/` (outside Dropbox).
 - `serve.py`: serves the APK over the tailnet and saves the reports the app sends.
 - `testtool/`: `ktest`, a command-line client for checking blocking, speed, connection cuts and single DNS lookups (`ktest -dns 100.100.100.100 dns crypto.cloudflare.com HTTPS`) from `adb shell`.
@@ -139,6 +141,25 @@ Added for the [blocking edge cases item](../../.plans/research/blocking-edge-cas
 | music.youtube.com | Blocked | (not tested) |
 | Instagram, WhatsApp | (not installed) | Work |
 | Video in Chrome when a session ends | Stalls about a minute later | (not tested) |
+
+## Auto-restart after a memory kill (2027-01-02)
+
+**Problem:** on the owner's S24 FE, Android's low-memory killer stopped the VPN when Firefox and chess.com took up the phone's RAM. It happened 4 times on 2026-12-30 (`dumpsys activity exit-info dev.kemanda.tsfilter` shows `LOW_MEMORY`). The official Tailscale app's history shows the same kills.
+
+- The VPN already ran at the highest priority an ordinary app gets (`oom_score_adj` 100, just below the app on screen). Samsung's killer took it anyway.
+- The VPN service asks Android to restart it (`START_STICKY`), but Android never did. The VPN stayed off until the owner opened the app, 5 minutes later. While it's off, the filter is off too.
+- Making the app smaller wouldn't help much. Go used about 27 MB of the app's roughly 220 MB, and the official app got killed at 50–60 MB.
+
+**What changed:**
+
+- While the user wants the VPN on, a repeating alarm fires about once a minute (Android's minimum). If Android killed the app, the alarm starts it again and the VPN comes back.
+- The alarm doesn't wake the phone. While the phone sleeps, it waits until the phone wakes up.
+- Stopping the VPN, or another VPN taking over, turns the alarm off.
+- The session switch is saved, so a restart doesn't block YouTube and Facebook again.
+- The Kemanda filter screen and the report show how many times the VPN was restarted, and when.
+- Upstream changes: 7 lines in `IPNService.kt`, 1 in `App.kt` and the alarm receiver in the manifest. New code: about 120 lines, plus 18 for the screen.
+
+**Phone check (S24 FE):** the app was killed from adb (`run-as dev.kemanda.tsfilter kill -9 <pid>`, like the low-memory killer's kill). Android didn't restart it. The alarm started it 48 seconds later, and the VPN, the tailnet and the session switch were all back a second after that.
 
 ## Phone test (owner)
 

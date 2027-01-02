@@ -142,6 +142,10 @@
             android:permission="android.permission.DUMP" />
 
         <receiver
+            android:name=".KemandaWatchdog"
+            android:exported="false" />
+
+        <receiver
             android:name="IPNReceiver"
             android:exported="true">
             <intent-filter>

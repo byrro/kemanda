@@ -40,6 +40,7 @@ class KemandaActivity : Activity() {
 
   private val handler = Handler(Looper.getMainLooper())
   private lateinit var status: TextView
+  private lateinit var watchdog: TextView
   private lateinit var session: Switch
   private lateinit var url: EditText
   private lateinit var note: EditText
@@ -48,6 +49,7 @@ class KemandaActivity : Activity() {
       object : Runnable {
         override fun run() {
           status.text = Libtailscale.filterStatus()
+          watchdog.text = watchdogText()
           handler.postDelayed(this, 1000)
         }
       }
@@ -78,9 +80,11 @@ class KemandaActivity : Activity() {
           text = "Session (YouTube and Facebook)"
           textSize = 18f
           setPadding(0, pad, 0, pad)
-          setOnCheckedChangeListener { _, on -> Libtailscale.setFilterSession(on) }
+          setOnCheckedChangeListener { _, on -> KemandaSession.set(this@KemandaActivity, on) }
         }
     root.addView(session)
+    watchdog = TextView(this)
+    root.addView(watchdog)
     root.addView(
         Button(this).apply {
           text = "Open Tailscale screen"
@@ -150,6 +154,13 @@ class KemandaActivity : Activity() {
     handler.removeCallbacks(refresh)
   }
 
+  private fun watchdogText(): String {
+    val (n, last) = KemandaWatchdog.restarts(this)
+    if (n == 0) return "Auto-restarts after Android killed the VPN: none yet"
+    val at = java.text.DateFormat.getDateTimeInstance().format(java.util.Date(last))
+    return "Auto-restarts after Android killed the VPN: $n, last $at"
+  }
+
   private fun battery(): JSONObject {
     val o = JSONObject()
     val bm = getSystemService(BatteryManager::class.java)
@@ -175,6 +186,11 @@ class KemandaActivity : Activity() {
           put("note", note.text.toString())
           put("battery", battery())
           put("filter", JSONObject(Libtailscale.filterStatus()))
+          put(
+              "watchdog",
+              KemandaWatchdog.restarts(this@KemandaActivity).let { (n, last) ->
+                JSONObject().put("restarts", n).put("lastRestartMs", last)
+              })
         }
     Thread {
           val msg =

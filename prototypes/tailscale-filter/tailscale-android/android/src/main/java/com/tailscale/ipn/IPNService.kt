@@ -37,6 +37,7 @@ open class IPNService : VpnService(), libtailscale.IPNService {
 
   override fun onCreate() {
     super.onCreate()
+    KemandaWatchdog.serviceRunning = true
     // grab app to make sure it initializes
     app = App.get()
 
@@ -48,6 +49,7 @@ open class IPNService : VpnService(), libtailscale.IPNService {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int =
       when (intent?.action) {
         ACTION_STOP_VPN -> {
+          KemandaWatchdog.disarm(this)
           app.setWantRunning(false)
           close()
           START_NOT_STICKY
@@ -67,6 +69,7 @@ open class IPNService : VpnService(), libtailscale.IPNService {
           START_NOT_STICKY
         }
         ACTION_START_VPN -> {
+          KemandaWatchdog.arm(this)
           showForegroundNotification()
           app.setWantRunning(true)
           Libtailscale.requestVPN(this)
@@ -76,6 +79,7 @@ open class IPNService : VpnService(), libtailscale.IPNService {
           // This means we were started by Android due to Always On VPN.
           // We show a non-foreground notification because we weren't
           // started as a foreground service.
+          KemandaWatchdog.arm(this)
           scope.launch {
             // Collect the first value of hideDisconnectAction asynchronously.
             val hideDisconnectAction = MDMSettings.forceEnabled.flow.first()
@@ -91,6 +95,7 @@ open class IPNService : VpnService(), libtailscale.IPNService {
           // This means that we were restarted after the service was killed
           // (potentially due to OOM).
           if (UninitializedApp.get().isAbleToStartVPN()) {
+            KemandaWatchdog.arm(this)
             showForegroundNotification()
             App.get()
             Libtailscale.requestVPN(this)
@@ -117,12 +122,14 @@ open class IPNService : VpnService(), libtailscale.IPNService {
     NetworkChangeCallback.setUnderlyingNetworkListener(null)
     close()
     updateVpnStatus(false)
+    KemandaWatchdog.serviceRunning = false
     super.onDestroy()
   }
 
   override fun onRevoke() {
     // VPN permission was granted to another app, so tell the Go backend and then set prepared to be
     // false so that when user attempts to connect again, VpnService.prepare() is called
+    KemandaWatchdog.disarm(this)
     app.setWantRunning(false)
     setVpnPrepared(false)
     close()
