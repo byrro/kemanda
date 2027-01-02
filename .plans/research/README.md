@@ -6,7 +6,7 @@ Device tests run on the owner's Samsung Galaxy S24 FE, on Android 17. The spare 
 
 ## Items
 
-- [Tailscale and the filter in one VPN](tailscale-filter/README.md): the prototype that decides the architecture. **Done 2026-12-26: it works.** Battery and speed are still to measure in the real app.
+- [Tailscale and the filter in one VPN](tailscale-filter/README.md): the prototype that decides the architecture. **Done 2026-12-26: it works.** Battery and speed are still to measure in the real app. Found in daily use (2027-01-02): Android kills the VPN when memory runs out and doesn't restart it. A once-a-minute watchdog brings it back in under 2 minutes, and the real app needs the same.
 - [Blocking apps in the soft lock](soft-lock-apps/README.md): covering distractions and games as they open, including new installs. **Done 2026-12-27: it works.** Covered in under a second, about 24 CPU-seconds per screen-on hour. Samsung's battery saver and the A06 are still to check in the real app.
 - [Shared servers](shared-domains/README.md): block Instagram without breaking WhatsApp, YouTube without breaking Google. **Closed, not done (2026-12-28):** apps are blocked by which app they are, not by server, so it isn't needed as research. The known-distractions list moves to building the real app.
 - [Blocking edge cases](blocking-edge-cases/README.md): "Sign in with Facebook" inside other apps, YouTube videos embedded in other sites, and YouTube Music. **Done 2026-12-29:** Google sign-in works, Facebook sign-in needs a short session, embeds are blocked, and the YouTube Music app works (its site follows YouTube's sessions). Each distraction is blocked by app and by the sites people browse.

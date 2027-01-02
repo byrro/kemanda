@@ -210,6 +210,6 @@ That's well under the estimates in section 8 (300 changed lines, 2,000–3,000 n
 
 - **Android kills the VPN when memory runs out, and doesn't bring it back.** On the S24 FE, heavy browsing (chess.com in Firefox) got the prototype killed 4 times in one evening, even at the highest priority an ordinary app gets. The official Tailscale app gets killed the same way.
 - Android never restarted the VPN, though the service asks for that. While it's down, the filter is down too. Under the hard lock's "block connections without VPN", the phone would have no internet.
-- **Fix:** a watchdog alarm about once a minute starts the VPN again, and the session is saved so it survives. On the phone, the VPN was back 49 seconds after a kill. The real app needs the same. Details in the [prototype README](../../../prototypes/tailscale-filter/README.md#auto-restart-after-a-memory-kill-2027-01-02).
+- **Fix:** a watchdog alarm about once a minute starts the VPN again, and the session is saved so it survives. On the phone, the VPN was back 19 to 49 seconds after a kill, in two tests. The real app needs the same. Details in the [prototype README](../../../prototypes/tailscale-filter/README.md#auto-restart-after-a-memory-kill-2027-01-02).
 - Shrinking the app's memory isn't worth it. Go used about 27 MB of roughly 220 MB, and Android picks what to kill by priority first, not by size.
 - The battery setting "Unrestricted" may help too. The hard lock already makes Kemanda stuck on it. The soft lock would ask once, with Android's dialog.

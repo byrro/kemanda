@@ -159,7 +159,11 @@ Added for the [blocking edge cases item](../../.plans/research/blocking-edge-cas
 - The Kemanda filter screen and the report show how many times the VPN was restarted, and when.
 - Upstream changes: 7 lines in `IPNService.kt`, 1 in `App.kt` and the alarm receiver in the manifest. New code: about 120 lines, plus 18 for the screen.
 
-**Phone check (S24 FE):** the app was killed from adb (`run-as dev.kemanda.tsfilter kill -9 <pid>`, like the low-memory killer's kill). Android didn't restart it. The alarm started it 48 seconds later, and the VPN, the tailnet and the session switch were all back a second after that.
+**Phone check (S24 FE):** the app was killed twice from adb (`run-as dev.kemanda.tsfilter kill -9 <pid>`, like the low-memory killer's kill). Android didn't restart it either time. The alarm started it 48 and 18 seconds later, and the VPN, the tailnet and the session switch were all back a second after that.
+
+- The wait depends on where the minute-long alarm cycle was at the moment of the kill, so expect anywhere from a few seconds to about 2 minutes.
+- The logs show which start it was: `Start proc … for broadcast {…KemandaWatchdog}` and `KemandaWatchdog: VPN wasn't running, starting it`.
+- After the first test, fourdee still showed offline about 2 minutes after the tailnet was back, and the owner toggled the connection off and on. The tailnet already answered pings by then, so fourdee was probably just slow to reconnect.
 
 ## Phone test (owner)
 
